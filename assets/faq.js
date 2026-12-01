@@ -11,7 +11,7 @@ const words = s => norm(s).split(' ').filter(w => w.length >= 2);
 
 /* Tìm câu gần nhất. Đổi sang AI sau này: thay hàm này bằng lời gọi API, giữ nguyên định dạng trả về. */
 /* Câu hỏi nhắc tên thủ tục nào thì ưu tiên thủ tục đó */
-const NAMED = {kaigo:['介護','kaigo','dieu duong'], nenmatsu:['年末調整','nenmatsu','quyet toan cuoi nam','dieu chinh thue cuoi nam'], kakutei:['確定申告','kakutei','tu khai thue'], zairyu:['更新','変更','gia han','doi tu cach'], kazoku:['家族滞在','visa gia dinh','don vo','don chong','vo sang','chong sang','con sang'], shinzoku:['親族訪問','tham than','sang choi','du lich','招へい'], mago:['cham chau','ong ba','特定活動'], shozoku:['chuyen viec','chuyen co so','nghi viec','所属機関'], fukugyo:['lam them','副業','資格外','arubaito','baito']};
+const NAMED = {shussan:['sinh con','de con','khai sinh','出生'], nenkin:['脱退一時金','rut tien luong huu','luong huu'], hikkoshi:['chuyen nha','転入','転出','転居'], juminzei:['住民税','thue cu tru'], taishoku:['国民健康保険','任意継続','nghi viec bao hiem'], kaigo:['介護','kaigo','dieu duong'], nenmatsu:['年末調整','nenmatsu','quyet toan cuoi nam','dieu chinh thue cuoi nam'], kakutei:['確定申告','kakutei','tu khai thue'], zairyu:['更新','変更','gia han','doi tu cach'], kazoku:['家族滞在','visa gia dinh','don vo','don chong','vo sang','chong sang','con sang'], shinzoku:['親族訪問','tham than','sang choi','du lich','招へい'], mago:['cham chau','ong ba','特定活動'], shozoku:['chuyen viec','chuyen co so','nghi viec','所属機関'], fukugyo:['lam them','副業','資格外','arubaito','baito']};
 function QA_ANSWER(text, tp){
   const n = ' ' + norm(text) + ' ', ws = new Set(words(text));
   for (const [k, list] of Object.entries(NAMED)) if (list.some(x => { const xn = norm(x); return n.includes(/^[a-z0-9 ]+$/.test(xn) ? ' ' + xn + ' ' : xn); })){ tp = k; break; }

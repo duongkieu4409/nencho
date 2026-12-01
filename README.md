@@ -11,6 +11,8 @@ Web app giúp người Việt tại Nhật làm các thủ tục thường gặp
 - Thanh tab chính: Trang chủ · Visa · Kaigo · Thuế · Gia đình · Đời sống; mỗi nhóm có tab phụ để lọc (visa.html, kaigo.html, thue.html, giadinh.html, doisong.html)
 - Gia hạn / đổi sang visa 介護 (zairyu.html, dùng chung mẫu đơn với 技人国)
 - Luật làm thêm theo từng loại visa (fukugyo.html) · Chuyển cơ sở làm việc, báo 入管 trong 14 ngày (shozoku.html)
+- Đời sống (doisong.html): chuyển nhà (hikkoshi.html), bảo hiểm khi nghỉ việc (taishoku.html), rút tiền lương hưu 脱退一時金 (nenkin.html), thuế cư trú 住民税 (juminzei.html), sinh con ở Nhật (shussan.html)
+- Visa thăm thân: điền 招へい理由書, 滞在予定表, 身元保証書, 査証申請書 trên mẫu 外務省
 - Sửa trang: sửa dữ liệu trong tools/build.py rồi chạy `python3 tools/build.py`
 - Nút “Hỏi đáp” trên mọi trang: kho câu hỏi soạn sẵn có nguồn, chạy trên máy, không gửi dữ liệu (assets/faq-data.js, assets/faq.js)
 

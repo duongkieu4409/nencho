@@ -12,7 +12,21 @@ window.QA_TOPICS = {
   kaigo:{name:'Kaigo (介護)', page:'kaigo.html'},
   fukugyo:{name:'Làm thêm theo visa', page:'fukugyo.html'},
   shozoku:{name:'Chuyển cơ sở làm việc', page:'shozoku.html'},
+  doisong:{name:'Đời sống', page:'doisong.html'},
+  nenkin:{name:'Rút tiền lương hưu', page:'nenkin.html'},
+  hikkoshi:{name:'Chuyển nhà', page:'hikkoshi.html'},
+  taishoku:{name:'Bảo hiểm khi nghỉ việc', page:'taishoku.html'},
+  juminzei:{name:'Thuế cư trú', page:'juminzei.html'},
+  shussan:{name:'Sinh con ở Nhật', page:'shussan.html'},
 };
+const NK_D = {t:'日本年金機構「脱退一時金の制度」', u:'https://www.nenkin.go.jp/service/jukyu/seido/sonota-kyufu/dattai-ichiji/20150406.html'};
+const NK_T = {t:'日本年金機構「脱退一時金を請求する方の手続き」', u:'https://www.nenkin.go.jp/service/jukyu/tetsuduki/sonota-kyufu/20140710.html'};
+const ISA_JU = {t:'出入国在留管理庁「住居地の変更届出」', u:'https://www.moj.go.jp/isa/applications/procedures/nyuukokukanri10_00023.html'};
+const NK_TA = {t:'日本年金機構「退職後の年金・医療保険」', u:'https://www.nenkin.go.jp/service/pamphlet/seido-shikumi.files/taishoku.pdf'};
+const KK_NK = {t:'協会けんぽ「任意継続」', u:'https://www.kyoukaikenpo.or.jp/benefit/voluntary_continuation/index.html'};
+const SM_JZ = {t:'総務省「外国人の方の個人住民税について」', u:'https://www.soumu.go.jp/main_sosiki/jichi_zeisei/czaisei/czaisei_seido/individual-inhabitant-tax.html'};
+const ISA_SY = {t:'出入国在留管理庁「在留資格の取得」', u:'https://www.moj.go.jp/isa/applications/procedures/syutoku_00001.html'};
+const MHLW_S = {t:'厚生労働省「出産育児一時金等について」', u:'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryouhoken/shussan/index.html'};
 const ISA_KG = {t:'出入国在留管理庁「在留資格『介護』」', u:'https://www.moj.go.jp/isa/applications/status/nursingcare.html'};
 const ISA_SZ = {t:'出入国在留管理庁「所属（契約）機関に関する届出」', u:'https://www.moj.go.jp/isa/applications/procedures/nyuukokukanri10_00015.html'};
 const ISA_RY = {t:'出入国在留管理庁「『留学』の資格外活動許可」', u:'https://www.moj.go.jp/isa/applications/procedures/nyuukokukanri07_00003.html'};
@@ -31,6 +45,37 @@ const ISA_T = {t:'出入国在留管理庁「短期滞在」', u:'https://www.mo
 const MOFA_LIST = {t:'外務省「一次有効の短期滞在」査証申請のための提出書類一覧表（2025年4月）', u:'https://www.mofa.go.jp/mofaj/files/000472950.pdf'};
 const MOFA_VN = {t:'外務省「ベトナム国籍の方が短期滞在を目的として日本へ渡航する場合」', u:'https://www.mofa.go.jp/mofaj/ca/fna/page23_002812.html'};
 window.QA = [
+  /* ===== Đời sống ===== */
+  {topics:['nenkin','doisong','kaigo'], q:'Về nước có lấy lại tiền lương hưu được không?', kw:['luong huu','nenkin','年金','脱退一時金','rut tien','lay lai tien','ve nuoc','dattai'],
+   lead:'Được, nếu đã đóng từ 6 tháng và xin trong 2 năm sau khi rời Nhật (脱退一時金).', items:[
+    ['Chỉ người không có quốc tịch Nhật, đã rời Nhật, chưa đủ 10 năm để nhận lương hưu.','ok'],
+    ['Tính tối đa 60 tháng (khi có tháng đóng từ 4/2021). Nhận rồi thì mất hết thời gian đã đóng.','ok'],
+    ['Phần 厚生年金 bị trừ 20.42% thuế; xin hoàn được qua 納税管理人 ở 税務署.','ok'],
+    ['Nộp 転出届 trước khi về thì không phải nộp giấy chứng minh đã rời Nhật.','ok']], src:[NK_D, NK_T], go:'nenkin.html'},
+  {topics:['hikkoshi','doisong'], q:'Chuyển nhà phải báo ở đâu, trong bao lâu?', kw:['chuyen nha','doi dia chi','dia chi moi','転入','転出','転居','hikkoshi','14 ngay'],
+   lead:'Báo 区役所・市役所 trong 14 ngày, mang 在留カード.', items:[
+    ['Báo ở 区役所 kèm 在留カード là đã tính như báo 入管.','ok'],
+    ['入管 không nhận báo địa chỉ.','ok'],
+    ['Không báo có thể bị phạt đến 20万円.','ok'],
+    ['Chuyển sang 区・市 khác: 転出届 ở nơi cũ, 転入届 ở nơi mới.','ok']], src:[ISA_JU], go:'hikkoshi.html'},
+  {topics:['taishoku','doisong','kaigo'], q:'Nghỉ việc thì bảo hiểm y tế, lương hưu làm sao?', kw:['nghi viec','bao hiem','国保','国民健康保険','国民年金','任意継続','het bao hiem','thoi viec'],
+   lead:'Trong 14 ngày đăng ký 国民健康保険 và 国民年金 ở 区役所, hoặc giữ bảo hiểm cũ (任意継続) trong 20 ngày.', items:[
+    ['任意継続: tối đa 2 năm, cần đã tham gia liên tục từ 2 tháng, phí khoảng gấp đôi lúc đi làm.','ok'],
+    ['Có thể làm người phụ thuộc trong bảo hiểm của vợ/chồng nếu đủ điều kiện.','ok'],
+    ['Khó đóng 国民年金: xin miễn hoặc hoãn ở 区役所.','ok'],
+    ['Vào công ty mới ngay ngày hôm sau thì công ty mới làm, bạn không phải đến 区役所.','ok']], src:[NK_TA, KK_NK], go:'taishoku.html'},
+  {topics:['juminzei','doisong','kakutei','nenmatsu'], q:'住民税 là gì, về nước có phải đóng không?', kw:['住民税','juminzei','thue cu tru','thue thanh pho','nop thue truoc khi ve','納税管理人'],
+   lead:'Thuế cư trú tính trên thu nhập năm trước; ở Nhật ngày 1/1 thì phải đóng cả năm đó, kể cả về nước.', items:[
+    ['Công ty trừ vào lương 12 lần (tháng 6 đến tháng 5), hoặc tự đóng 4 kỳ (tháng 6, 8, 10, 1).','ok'],
+    ['Về nước: đóng hết trước khi đi, hoặc chọn 納税管理人 và báo 区役所.','ok'],
+    ['Nghỉ việc: tự đóng tiếp, công ty mới trừ tiếp, hoặc trừ một lần vào lương cuối.','ok']], src:[SM_JZ], go:'juminzei.html'},
+  {topics:['shussan','doisong','kazoku'], q:'Sinh con ở Nhật cần làm gì?', kw:['sinh con','de con','em be','khai sinh','出生届','出生','tre so sinh','児童手当','出産'],
+   lead:'Khai sinh ở 区役所 trong 14 ngày; xin tư cách lưu trú cho con ở 入管 trong 30 ngày.', items:[
+    ['Con ở lại quá 60 ngày thì phải xin 在留資格取得 trong 30 ngày kể từ ngày sinh.','ok'],
+    ['Nộp 入管 giấy chứng nhận đã khai sinh (出生届受理証明書 hoặc 記載事項証明書).','ok'],
+    ['出産育児一時金: 50万円 mỗi con nếu mẹ có bảo hiểm y tế.','ok'],
+    ['児童手当: không giới hạn thu nhập từ 10/2024; con thứ 3 trở đi 30,000円/tháng.','ok'],
+    ['Khai sinh, hộ chiếu Việt Nam cho con: hỏi Đại sứ quán Việt Nam.','cx']], src:[ISA_SY, MHLW_S], go:'shussan.html'},
   {topics:['shinzoku'], q:'Xin visa thăm thân mất bao lâu?', kw:['bao lau','mat bao lau','may ngay','xet','thoi gian xet','ket qua'],
    lead:'Khoảng 1 tuần nếu hồ sơ không có vấn đề.', items:[
     ['Theo 外務省, có khi cơ quan đại diện hỏi lại 外務省 ở Tokyo, lúc đó lâu hơn.','ok'],

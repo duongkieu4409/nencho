@@ -18,24 +18,30 @@ P = {
  'kg-kakutei':('kakutei.html','申','確定申告 khi làm thêm ở cơ sở khác','確定申告','Làm 2 nơi, lương nơi phụ trên 20万円, hoàn thuế người phụ thuộc.','fill'),
  'fukugyo':('fukugyo.html','副','Luật làm thêm với từng loại visa','副業・資格外活動','Visa 介護, 特定技能, du học, 家族滞在 được làm thêm gì, bao nhiêu giờ.','guide'),
  'shozoku':('shozoku.html','届','Chuyển cơ sở làm việc','所属機関に関する届出','Báo 入管 trong 14 ngày khi nghỉ / vào nơi làm mới.','guide'),
+ 'nenkin':('nenkin.html','年','Rút tiền lương hưu khi về nước','脱退一時金','Đóng lương hưu từ 6 tháng, về nước hẳn: xin lại tiền trong 2 năm.','guide'),
+ 'hikkoshi':('hikkoshi.html','転','Chuyển nhà','転入・転出・転居届','Báo 区役所 trong 14 ngày, kèm 在留カード.','guide'),
+ 'taishoku':('taishoku.html','保','Bảo hiểm khi nghỉ việc','国民健康保険・国民年金','Nghỉ việc: đăng ký 国保, 国民年金 trong 14 ngày hoặc 任意継続.','guide'),
+ 'juminzei':('juminzei.html','住','Thuế cư trú','住民税','Đóng khi nào, nghỉ việc hay về nước thì làm gì.','guide'),
+ 'shussan':('shussan.html','産','Sinh con ở Nhật','出生届・在留資格取得','Khai sinh 14 ngày, tư cách lưu trú cho con 30 ngày, trợ cấp.','guide'),
 }
 # Nhóm (tab chính): key -> (chữ, tên, tiêu đề, mô tả, [(tab phụ, [thủ tục])], ghi chú)
 G = {
  'visa':('証','Visa','Visa và lưu trú','Gia hạn, đổi tư cách, đón người thân sang Nhật, làm thêm và chuyển việc.',
    [('Gia hạn / đổi',['zairyu','kg-koshin','kg-henko']),('Mời người thân',['shinzoku','kazoku','mago']),('Làm thêm & chuyển việc',['fukugyo','shozoku'])]),
  'kaigo':('介','Kaigo','Kaigo (介護)','Mọi thủ tục cho người làm điều dưỡng: visa 介護, thuế, làm thêm, chuyển cơ sở.',
-   [('Visa 介護',['kg-koshin','kg-henko']),('Thuế',['kg-nenmatsu','kg-kakutei']),('Làm thêm',['fukugyo']),('Chuyển việc',['shozoku'])]),
+   [('Visa 介護',['kg-koshin','kg-henko']),('Thuế',['kg-nenmatsu','kg-kakutei']),('Làm thêm',['fukugyo']),('Chuyển việc',['shozoku','taishoku']),('Về nước',['nenkin'])]),
  'thue':('税','Thuế','Thuế','Quyết toán thuế qua công ty và tự khai thuế.',
-   [('Qua công ty',['nenmatsu']),('Tự khai',['kakutei'])]),
+   [('Qua công ty',['nenmatsu']),('Tự khai',['kakutei']),('Thuế cư trú',['juminzei'])]),
  'giadinh':('家','Gia đình','Gia đình','Đón vợ/chồng, con sang ở cùng; mời bố mẹ, ông bà sang thăm hoặc chăm cháu.',
-   [('Vợ/chồng, con',['kazoku']),('Bố mẹ, ông bà',['shinzoku','mago'])]),
- 'doisong':('生','Đời sống','Đời sống','Chuyển nhà, bảo hiểm, lương hưu, giấy tờ ở 区役所…', []),
+   [('Vợ/chồng, con',['kazoku','shussan']),('Bố mẹ, ông bà',['shinzoku','mago'])]),
+ 'doisong':('生','Đời sống','Đời sống','Chuyển nhà, bảo hiểm, lương hưu, thuế cư trú, sinh con, về nước.',
+   [('Chuyển nhà',['hikkoshi']),('Bảo hiểm, lương hưu',['taishoku','nenkin']),('Thuế',['juminzei']),('Sinh con',['shussan']),('Về nước',['nenkin','juminzei','hikkoshi'])]),
 }
 FILE = {'visa':'visa.html','kaigo':'kaigo.html','thue':'thue.html','giadinh':'giadinh.html','doisong':'doisong.html'}
-PAGES = {'kakutei':'Tự khai thuế 確定申告 2026','zairyu':'Gia hạn / đổi tư cách lưu trú','kazoku':'Visa gia đình 家族滞在','shinzoku':'Visa thăm thân','mago':'Ông bà sang chăm cháu','fukugyo':'Luật làm thêm với từng loại visa','shozoku':'Chuyển cơ sở làm việc'}
+PAGES = {'kakutei':'Tự khai thuế 確定申告 2026','zairyu':'Gia hạn / đổi tư cách lưu trú','kazoku':'Visa gia đình 家族滞在','shinzoku':'Visa thăm thân','mago':'Ông bà sang chăm cháu','fukugyo':'Luật làm thêm với từng loại visa','shozoku':'Chuyển cơ sở làm việc','nenkin':'Rút tiền lương hưu khi về nước','hikkoshi':'Chuyển nhà','taishoku':'Bảo hiểm khi nghỉ việc','juminzei':'Thuế cư trú','shussan':'Sinh con ở Nhật'}
 
 # Nhóm chính của từng trang (tô khi mở thẳng trang, không đi qua trang nhóm)
-MAIN = {'kakutei':'thue','nenmatsu':'thue','zairyu':'visa','shinzoku':'visa','kazoku':'giadinh','mago':'giadinh','fukugyo':'visa','shozoku':'visa'}
+MAIN = {'kakutei':'thue','nenmatsu':'thue','zairyu':'visa','shinzoku':'visa','kazoku':'giadinh','mago':'giadinh','fukugyo':'visa','shozoku':'visa','nenkin':'doisong','hikkoshi':'doisong','taishoku':'doisong','juminzei':'thue','shussan':'giadinh'}
 def groups_of(href):
     base = href.split('?')[0]
     return [g for g, d in G.items() if any(P[k][0].split('?')[0] == base for _, ks in d[4] for k in ks)]
@@ -54,9 +60,9 @@ def page(name, title, desc, main, scripts, body):
     open(name, 'w').write(HEAD.format(title=E(title), desc=E(desc), back='', tabs=tabbar(), main=main, scripts=scripts, V=V, body=body))
 
 # Trang chủ
-home_keys = ['nenmatsu','kakutei','zairyu','shinzoku','kazoku','mago','fukugyo','shozoku']
+home_keys = ['nenmatsu','kakutei','zairyu','shinzoku','kazoku','mago','fukugyo','shozoku','hikkoshi','taishoku','juminzei','shussan','nenkin']
 grid = ''.join(card(k) for k in home_keys)
-page('index.html', 'Thủ tục ở Nhật — hướng dẫn cho người Việt', 'Hướng dẫn người Việt tại Nhật: thuế, visa, kaigo, gia đình.',
+page('index.html', 'Thủ tục ở Nhật: hướng dẫn cho người Việt', 'Hướng dẫn người Việt tại Nhật: thuế, visa, kaigo, gia đình.',
      f'<section class="card"><h1>Bạn cần làm <span class="g">thủ tục gì</span>?</h1><p class="lead">Chọn nhóm ở thanh trên, hoặc chọn thủ tục bên dưới. Mỗi thủ tục có phần hướng dẫn, nhiều thủ tục có thêm phần điền giấy rồi in.</p></section><div class="pgrid">{grid}</div>',
      '<script>window.QA_TOPIC="general"</script>', 'class="home-page" data-g="home"')
 
@@ -74,14 +80,14 @@ for g, (ic, nm, title, desc, subs) in G.items():
         multi = [P[k][2] for k in order if len(groups_of(P[k][0])) > 1][:2]
         body += f'<div class="also">Một thủ tục có thể nằm ở nhiều nhóm. Ví dụ <b>{E(multi[0])}</b> cũng có ở nhóm khác.</div>' if multi else ''
     else:
-        body = '<div class="soon"><b>Sắp có</b><p class="small">Nhóm này đang được chuẩn bị. Trong lúc chờ, bạn có thể bấm “Hỏi đáp” ở góc dưới.</p></div>'
-    page(FILE[g], f'{title} — Thủ tục ở Nhật', desc, f'<section class="ghead"><h1>{E(title)}</h1><p>{E(desc)}</p></section>{body}',
-         f'<script>window.QA_TOPIC="{"kaigo" if g == "kaigo" else "general"}"</script>', f'class="home-page" data-g="{g}"')
+        body = '<div class="soon"><b>Sắp có</b><p class="small">Nhóm này đang được chuẩn bị. Trong lúc chờ, bạn có thể bấm "Hỏi đáp" ở góc dưới.</p></div>'
+    page(FILE[g], f'{title} · Thủ tục ở Nhật', desc, f'<section class="ghead"><h1>{E(title)}</h1><p>{E(desc)}</p></section>{body}',
+         f'<script>window.QA_TOPIC="{"kaigo" if g == "kaigo" else ("doisong" if g == "doisong" else "general")}"</script>', f'class="home-page" data-g="{g}"')
 
 # Trang thủ tục
 for k, t in PAGES.items():
     gs = groups_of(k + '.html'); gs.sort(key=lambda g: g != MAIN.get(k)); ins = ' '.join(gs)
-    page(k + '.html', t + ' — Thủ tục ở Nhật', t, '', f'<script src="procs/{k}.js?v={V}"></script>\n<script src="assets/proc.js?v={V}"></script>', f'class="proc-page" data-p="{k}" data-in="{ins}"')
+    page(k + '.html', t + ' · Thủ tục ở Nhật', t, '', f'<script src="procs/{k}.js?v={V}"></script>\n<script src="assets/proc.js?v={V}"></script>', f'class="proc-page" data-p="{k}" data-in="{ins}"')
 
 # nenmatsu.html: chèn / cập nhật thanh tab + CSS + script
 s = open('nenmatsu.html').read()
