@@ -1,6 +1,6 @@
 /* Kho hỏi đáp (soạn sẵn, chạy trên máy). Mỗi ý: ok = Đã kiểm tra với nguồn chính thức; cx = Cần xác nhận.
    Cập nhật: 2026-11-26. Muốn đổi sang AI sau này: chỉ cần thay hàm QA_ANSWER trong faq.js. */
-window.QA_DATE = '26/11/2026';
+window.QA_DATE = '01/12/2026';
 window.QA_TOPICS = {
   general:{name:'Thủ tục chung', page:'./'},
   nenmatsu:{name:'年末調整', page:'nenmatsu.html'},
@@ -28,8 +28,18 @@ const ISA_N = {t:'出入国在留管理庁「在留資格認定証明書交付�
 const ISA_D = {t:'出入国在留管理庁「家族滞在」', u:'https://www.moj.go.jp/isa/applications/status/dependent.html'};
 const ISA_P = {t:'出入国在留管理庁「特定活動（高度専門職外国人又はその配偶者の親）」', u:'https://www.moj.go.jp/isa/applications/status/designatedactivities02_00002.html'};
 const ISA_T = {t:'出入国在留管理庁「短期滞在」', u:'https://www.moj.go.jp/isa/applications/status/temporaryvisitor.html'};
+const MOFA_LIST = {t:'外務省「一次有効の短期滞在」査証申請のための提出書類一覧表（2025年4月）', u:'https://www.mofa.go.jp/mofaj/files/000472950.pdf'};
 const MOFA_VN = {t:'外務省「ベトナム国籍の方が短期滞在を目的として日本へ渡航する場合」', u:'https://www.mofa.go.jp/mofaj/ca/fna/page23_002812.html'};
 window.QA = [
+  {topics:['shinzoku'], q:'Xin visa thăm thân mất bao lâu?', kw:['bao lau','mat bao lau','may ngay','xet','thoi gian xet','ket qua'],
+   lead:'Khoảng 1 tuần nếu hồ sơ không có vấn đề.', items:[
+    ['Theo 外務省, có khi cơ quan đại diện hỏi lại 外務省 ở Tokyo, lúc đó lâu hơn.','ok'],
+    ['Có thể bị yêu cầu nộp thêm giấy tờ.','ok'],
+    ['Lý do bị từ chối thì không được trả lời.','ok']], src:[MOFA_LIST], go:'shinzoku.html'},
+  {topics:['shinzoku'], q:'Bố mẹ tự trả tiền đi thì cần gì?', kw:['tu tra','tu chi tra','tu lo','khong bao lanh','tien cua bo me','so du','thu nhap cua bo me'],
+   lead:'Không cần 身元保証書; bố mẹ nộp giấy chứng minh thu nhập hoặc số dư tài khoản của chính mình.', items:[
+    ['Giấy thu nhập do cơ quan nhà nước cấp, hoặc giấy xác nhận số dư / sao kê ngân hàng.','ok'],
+    ['Bên Nhật vẫn cần 招へい理由書 và 滞在予定表.','ok']], src:[MOFA_LIST], go:'shinzoku.html'},
   /* ===== Kaigo ===== */
   {topics:['zairyu'], q:'Gia hạn visa (技人国) cần giấy tờ gì?', kw:['gia han','giay gi','can giay','giay to','更新','技人国'],
    lead:'Đơn gia hạn + ảnh; thêm giấy thuế cư trú và giấy tờ công ty tùy loại công ty.', items:[
@@ -105,14 +115,16 @@ window.QA = [
     ['Lý do chăm cháu thường không được chấp nhận.','cx']], src:[ISA_T], go:'mago.html'},
   /* ===== Visa thăm thân ===== */
   {topics:['shinzoku'], q:'Cần những giấy tờ gì ở Nhật?', kw:['giay to','giay gi','can giay','sang choi','o nhat','phia nhat','can gi','chuan bi','書類','招へい理由書','滞在予定表','身元保証書'],
-   lead:'Phía Nhật chuẩn bị giấy mời, lịch trình và giấy bảo lãnh theo mẫu 外務省.', items:[
-    ['Mẫu dành cho người Việt Nam: 招へい理由書, 滞在予定表, 身元保証書 (trang 外務省, bản 7/4/2025).','ok'],
-    ['Thường kèm giấy tờ chứng minh nhân thân, nghề nghiệp, thu nhập của người mời/bảo lãnh (住民票, 在職証明書, 課税証明書…).','cx'],
-    ['Gửi bản gốc về Việt Nam cho người thân nộp; không gửi cho Đại sứ quán.','cx']], src:[MOFA_VN], go:'shinzoku.html'},
+   lead:'Bạn chuẩn bị 招へい理由書 và 滞在予定表; nếu bên Nhật trả chi phí thì thêm 身元保証書 và giấy tờ của người bảo lãnh.', items:[
+    ['招へい理由書 (ghi mục đích cụ thể) và 滞在予定表 (bắt buộc có ngày đến, ngày về).','ok'],
+    ['Bên Nhật trả chi phí: 身元保証書, ít nhất 1 trong 課税(所得)証明書 / 納税証明書(その2) / 預金残高証明書 (không dùng 源泉徴収票), 住民票 cả hộ có ghi quan hệ.','ok'],
+    ['Người bảo lãnh là người nước ngoài: thêm bản sao 2 mặt 在留カード và bản sao hộ chiếu.','ok'],
+    ['Nộp bản sao cũng được; giấy phải cấp trong vòng 3 tháng. Gửi về Việt Nam cho người thân nộp.','ok']], src:[MOFA_LIST], go:'shinzoku.html'},
   {topics:['shinzoku'], q:'Ai phải ký 身元保証書?', kw:['ky','身元保証書','bao lanh','nguoi bao lanh','mimoto','hosho'],
-   lead:'Người bảo lãnh ở Nhật — thường là chính người mời.', items:[
-    ['Người bảo lãnh cam kết về chi phí lưu trú, vé về và việc tuân thủ pháp luật của người sang.','cx'],
-    ['Có thể là người khác ở Nhật nếu người đó đồng ý đứng ra bảo lãnh.','cx']], src:[MOFA_VN], go:'shinzoku.html'},
+   lead:'Người bảo lãnh ở Nhật viết tờ này; thường là chính người mời.', items:[
+    ['Người bảo lãnh cam kết 3 việc: tiền ở (滞在費), vé về (帰国旅費), tuân thủ pháp luật (法令の遵守). Thiếu mục nào là hồ sơ không hợp lệ.','ok'],
+    ['Người mời và người bảo lãnh là một người: mục 招へい人 trong 招へい理由書 ghi 「省略」.','ok'],
+    ['Người sang tự trả chi phí thì không cần 身元保証書.','ok']], src:[MOFA_LIST], go:'shinzoku.html'},
   {topics:['shinzoku','mago'], q:'Một năm mời được mấy lần?', kw:['may lan','bao nhieu lan','moi lan','nhieu lan','lien tiep','1 nam','mot nam'],
    lead:'Không có con số cố định được công bố — mỗi lần xét riêng.', items:[
     ['Visa ngắn hạn cho phép ở tối đa 90 ngày mỗi lần nhập cảnh.','ok'],

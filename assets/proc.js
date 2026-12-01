@@ -125,13 +125,29 @@ function renderGuide(){
 function formSvg(fk, opt = {}){
   const f = P.forms[fk];
   let s = `<svg viewBox="0 0 ${f.w} ${f.h}" width="${f.w}" height="${f.h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(f.title)}"><image href="${f.src}" width="${f.w}" height="${f.h}"/>`;
-  (opt.fills || []).forEach(x => { s += fillSvg(x.r, x.t); });
+  (opt.fills || []).forEach(x => { s += x.o ? `<ellipse cx="${x.r[0] + x.r[2] / 2}" cy="${x.r[1] + x.r[3] / 2}" rx="${x.r[2] / 2}" ry="${x.r[3] / 2}" fill="none" stroke="#1F4FD6" stroke-width="1.2"/>` : fillSvg(x.r, x.t); });
   if (opt.hl) s += `<rect class="hl" x="${opt.hl[0] - 1.5}" y="${opt.hl[1] - 1.5}" width="${opt.hl[2] + 3}" height="${opt.hl[3] + 3}" rx="3"/>`;
   return s + '</svg>';
 }
+const cw = c => c.charCodeAt(0) > 255 ? 1 : .58;
+/* Ngắt dòng chữ dài để vừa ô (chữ không quá nhỏ) */
+function wrapFit(raw, r){
+  const base = String(raw).split('\n');
+  let best = null;
+  for (let k = 1; k <= 4; k++){
+    const maxW = Math.max(...base.map(l => [...l].reduce((s, c) => s + cw(c), 0))) / k;
+    const out = [];
+    base.forEach(l => { let cur = '', w = 0; for (const c of l){ if (w + cw(c) > maxW + .01 && cur){ out.push(cur); cur = ''; w = 0; } cur += c; w += cw(c); } out.push(cur); });
+    const len = Math.max(...out.map(l => [...l].reduce((s, c) => s + cw(c), 0)));
+    const fs = Math.min(11, (r[2] - 6) / Math.max(len, 1), (r[3] - 2) / out.length / 1.12);
+    if (!best || fs > best.fs + .2) best = {fs, out};
+  }
+  return best.out;
+}
 function fillSvg(r, text){
-  const lines = String(text).split('\n').slice(0, 8); if (!lines.some(l => l.trim())) return '';
-  const len = Math.max(...lines.map(l => [...l].reduce((s, c) => s + (c.charCodeAt(0) > 255 ? 1 : .58), 0)));
+  const numeric0 = String(text).split('\n').every(l => /^[\s△\d,]*$/.test(l));
+  const lines = (numeric0 ? String(text).split('\n') : wrapFit(text, r)).slice(0, 8); if (!lines.some(l => l.trim())) return '';
+  const len = Math.max(...lines.map(l => [...l].reduce((s, c) => s + cw(c), 0)));
   const fs = Math.max(3, Math.min(11, (r[2] - 6) / Math.max(len, 1), (r[3] - 2) / lines.length / 1.12));
   const top = r[1] + Math.max(1, (r[3] - lines.length * fs * 1.12) / 2) + fs * .9;
   const numeric = lines.every(l => /^[\s△\d,]*$/.test(l));
@@ -213,7 +229,7 @@ function renderDone(){
   if (P.summary) h += P.summary(a, c);
   Object.keys(P.forms).forEach(fk => {
     const list = F.filter(fd => fd.form === fk); if (!list.length) return;
-    const fills = list.map(fd => ({r: fd.fillArea || fd.area, t: outText(fd, a, c)})).filter(x => x.r && String(x.t || '').trim());
+    const fills = list.flatMap(fd => fd.cells ? fd.cells(a, c) : [{r: fd.fillArea || fd.area, t: outText(fd, a, c)}]).filter(x => x.r && (x.o || String(x.t || '').trim()));
     h += `<section class="card overview"><h2 class="jp">${esc(P.forms[fk].title)}</h2><div class="ov-img" tabindex="0" role="button" aria-label="Phóng to">${formSvg(fk, {fills})}</div></section>`;
   });
   h += `<section class="card sum-group"><h2>Danh sách từng mục</h2>${F.map((fd, i) => `<button type="button" class="sum-item" data-goto="${i}"><span class="n">${i + 1}</span><span><span class="tt">${esc(fd.jpLabel)}</span><span class="vv">${esc(outText(fd, a, c) || '（chưa nhập）')}</span></span><span class="go">Sửa ${icon('right', 16)}</span></button>`).join('')}</section>
