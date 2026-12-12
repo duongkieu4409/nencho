@@ -13,7 +13,12 @@ Web app giúp người Việt tại Nhật làm các thủ tục thường gặp
 - Luật làm thêm theo từng loại visa (fukugyo.html) · Chuyển cơ sở làm việc, báo 入管 trong 14 ngày (shozoku.html)
 - Đời sống (doisong.html): chuyển nhà (hikkoshi.html), bảo hiểm khi nghỉ việc (taishoku.html), rút tiền lương hưu 脱退一時金 (nenkin.html), thuế cư trú 住民税 (juminzei.html), sinh con ở Nhật (shussan.html)
 - Visa thăm thân: điền 招へい理由書, 滞在予定表, 身元保証書, 査証申請書 trên mẫu 外務省
-- Bộ hồ sơ (hoso/): phần độc lập, không dùng chung code hay dữ liệu với phần Hành chính. Thủ tục đầu tiên: bố mẹ sang Nhật giúp chăm con (bo-me.html). Nhập thông tin một lần, web điền 招へい理由書, 滞在予定表, 身元保証書, 申請人名簿, 査証申請書 ra PDF ngay trên máy (pdf-lib, giấy phép MIT trong hoso/vendor)
+- Bộ hồ sơ (hoso/) và Kế hoạch: phần độc lập, không dùng chung code hay dữ liệu với Hành chính.
+  - Các bộ hồ sơ (10 hồ sơ có nguồn chính thức), Người nhà (nhập một lần, đọc mã QR trên CCCD và 2 dòng MRZ hộ chiếu ngay trên máy), điền PDF thư mời, lịch trình, bảo lãnh, danh sách, tờ khai visa; chụp tờ giấy, căn 4 góc, in chữ đè.
+  - Kế hoạch: list lồng nhiều tầng, 5 cách xem (Danh sách, Thẻ, Dòng thời gian, Từng bước, Sơ đồ).
+  - Bảo mật: dữ liệu mã hoá AES-GCM 256 (WebCrypto); khoá từ passkey có PRF (Face ID) hoặc mật khẩu dài (PBKDF2-SHA256, 600.000 vòng); 3 chế độ lưu A/B/C; tự khoá; file sao lưu .hoso đã mã hoá; CSP chỉ cho tải từ chính web (font tự host).
+  - Thư viện bên ngoài (tự host trong hoso/vendor, kèm giấy phép): pdf-lib (MIT), jsQR (Apache-2.0), Tesseract.js và tesseract.js-core (Apache-2.0) với dữ liệu tiếng Anh; font Be Vietnam Pro (OFL).
+- Giao diện 1 (Dark Bento) / 2 (Apple Glass): chọn ở ⚙ Cài đặt, áp cho cả web.
 - Sửa trang: sửa dữ liệu trong tools/build.py rồi chạy `python3 tools/build.py`
 - Nút “Hỏi đáp” trên mọi trang: kho câu hỏi soạn sẵn có nguồn, chạy trên máy, không gửi dữ liệu (assets/faq-data.js, assets/faq.js)
 

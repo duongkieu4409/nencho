@@ -1,15 +1,19 @@
-/* Bộ hồ sơ: phần chạy chung. Dữ liệu chỉ lưu trên máy (localStorage), không gửi đi đâu.
+/* Bộ hồ sơ: trang thủ tục. Dữ liệu nằm trong két mã hoá (core.js), không gửi đi đâu.
    PDF được tạo ngay trong trình duyệt bằng pdf-lib (vendor/pdf-lib.min.js). */
 (function(){
 'use strict';
 const P = window.HS_PROC, $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S;
-try { S = JSON.parse(localStorage.getItem(P.key)) || P.blank(); } catch(e){ S = P.blank(); }
-S = deepFill(P.blank(), S);
-if (!S.date){ const n = new Date(); S.date = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; }
+let S = null;
 function deepFill(base, v){ if (!v || typeof v !== 'object' || Array.isArray(v)) return v === undefined ? base : v; const o = Object.assign({}, base); for (const k in v) o[k] = (base && typeof base[k] === 'object' && !Array.isArray(base[k])) ? deepFill(base[k], v[k]) : v[k]; return o; }
-const save = () => { try { localStorage.setItem(P.key, JSON.stringify(S)); } catch(e){} };
+/* Gắn người mời (Tôi) và người được mời (từ tab Người nhà) vào S, không lưu trùng */
+function sync(){
+  const D = HV.data, me = D.people.find(p => p.me), ids = (S.invitees || []).map(String);
+  const apps = ids.map(id => D.people.find(p => String(p.id) === id && !p.me)).filter(Boolean).map(HP.personToApp);
+  Object.defineProperty(S, 'inv', {value:HP.meToInv(me), configurable:true, enumerable:false, writable:true});
+  Object.defineProperty(S, '_apps', {value:apps, configurable:true, enumerable:false, writable:true});
+}
+const save = () => { HV.save(); };
 const get = path => path.split('.').reduce((o, k) => o == null ? o : o[k], S);
 const set = (path, v) => { const ks = path.split('.'); let o = S; ks.slice(0, -1).forEach(k => o = o[k]); o[ks[ks.length - 1]] = v; save(); };
 
@@ -87,7 +91,8 @@ async function makePdf(id, p){
   }
   return pdf.save();
 }
-const fname = (id, p) => `${P.FORMS[id].j}${p && P.FORMS[id].perPerson ? '-' + (p.k === 'f' ? 'bo' : 'me') : ''}-da-dien.pdf`;
+const slug = p => (P.latin(p.nh || p.name || 'nguoi').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'nguoi');
+const fname = (id, p) => `${P.FORMS[id].j}${p && P.FORMS[id].perPerson ? '-' + slug(p) : ''}-da-dien.pdf`;
 async function doDownload(btn, id, pk){
   const p = P.apps(S).find(x => x.k === pk) || P.apps(S)[0], old = btn.textContent;
   btn.disabled = true; btn.textContent = 'Đang tạo PDF…';
@@ -106,7 +111,7 @@ function hero(){
     <p>${esc(P.sub)}. ${S.pay === 'me' ? 'Bạn ở Nhật mời và trả chi phí.' : 'Bố mẹ tự trả chi phí.'}</p>
     <div class="quad"><div class="qd"><small>Người nộp</small><b>${esc(P.whoVi(S).replace(/^./, c => c.toUpperCase()))}, tại Việt Nam</b></div><div class="qd"><small>Nơi nộp</small><b>${esc(k.vi)}</b></div>
     <div class="qd"><small>Tổng số giấy</small><b>${all.length} loại · ${total} bản</b></div><div class="qd"><small>Thời gian xét</small><b>Khoảng 1 tuần</b></div></div>
-    <nav class="seg" aria-label="Phần"><a href="#ds" class="${on('ds')}">Checklist</a><a href="#tt" class="${on('tt')}">Thông tin (nhập 1 lần)</a><a href="#thu" class="${on('thu')}">Thư mời</a><a href="#to" class="${on('to') || on('f') || on('h')}">Tờ khai, hướng dẫn</a></nav></section>`;
+    <nav class="seg" aria-label="Phần"><a href="#ds" class="${on('ds')}">Checklist</a><a href="#tt" class="${on('tt')}">Người & chuyến đi</a><a href="#thu" class="${on('thu')}">Thư mời</a><a href="#to" class="${on('to') || on('f') || on('h')}">Tờ khai, hướng dẫn</a></nav></section>`;
 }
 function src(){ return `<p class="src">Nguồn: ${P.sources.map(s => `<a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Mẫu trắng tải ngày 01/12/2026.</p>`; }
 
@@ -134,7 +139,7 @@ function vForms(inner){
     return `<div class="fc"><b>${esc(F.t)}</b><span class="jp small">${esc(F.j)}</span><span class="small">${esc(F.who)}${F.perPerson && P.apps(S).length > 1 ? ' · mỗi người 1 tờ' : ''}</span>
       <div class="tags"><span class="tg ok">Đánh máy được</span>${F.lang === 'jp' ? '<span class="tg cx">Nộp bản đánh máy: Cần xác nhận</span>' : '<span class="tg cx">Ký tay</span>'}</div>
       <div class="row"><a class="btn sm pri" href="#f-${id}">Đánh máy</a><a class="btn sm" href="#h-${id}">Hướng dẫn</a><a class="btn sm" href="${F.file}" download>Mẫu trắng</a></div></div>`; }).join('');
-  const body = `<section class="card"><h2>Đánh máy rồi tải về</h2><p class="small">Gõ thông tin một lần ở phần "Thông tin", web điền vào mọi tờ. Bấm tải là có file PDF đã điền. In ra, ký tay chỗ cần ký.</p><div class="fgrid">${cards}</div></section>`;
+  const body = `<section class="card"><h2>Đánh máy rồi tải về</h2><p class="small">Thông tin người lấy từ tab Người nhà, chuyến đi lấy từ phần "Người & chuyến đi". Web điền vào mọi tờ. Bấm tải là có file PDF đã điền. In ra, ký tay chỗ cần ký.</p><div class="fgrid">${cards}</div></section>`;
   return inner ? body : hero() + body;
 }
 
@@ -143,52 +148,19 @@ const sel = (path, opts, ph) => `<select class="inp" data-in="${path}"><option v
 const inp = (path, ph, type) => `<input class="inp" data-in="${path}" type="${type || 'text'}" value="${esc(get(path) || '')}" placeholder="${esc(ph || '')}" autocomplete="off">`;
 const chips = (path, opts, multi) => `<div class="chips">${opts.map(([v, l]) => { const cur = get(path), on = multi ? (cur || []).includes(v) : cur === v; return `<button type="button" class="chip" data-chip="${path}" data-v="${esc(v)}" ${multi ? 'data-multi="1"' : ''} aria-pressed="${on}">${esc(l)}</button>`; }).join('')}</div>`;
 const fld = (label, html, help) => `<div class="fld"><label>${label}</label>${help ? `<div class="h">${help}</div>` : ''}${html}</div>`;
-function personBlock(k){
-  const b = `${k}.`, nm = k === 'f' ? 'Bố' : 'Mẹ';
-  return `<section class="card grp"><h2>${nm} (người sang)</h2><p>Chép từ hộ chiếu và căn cước. Chữ tiếng Việt có dấu, web tự bỏ dấu khi điền tờ tiếng Anh.</p>
-    ${fld('Họ tên như trên hộ chiếu', inp(b + 'name', k === 'f' ? 'NGUYEN VAN C' : P.SAMPLE.app))}
-    ${fld('Ngày sinh', inp(b + 'birth', '', 'date'))}
-    ${fld('Nơi sinh', inp(b + 'pob', 'NAM DINH, VIET NAM'), 'Tỉnh/thành phố và nước, như hộ chiếu.')}
-    ${fld('Nghề nghiệp', sel(b + 'job', P.APP_JOBS.map(j => [j[0], `${j[1]} · ${j[2]} · ${j[3]}`])), 'Web dùng tiếng Nhật cho thư mời và tiếng Anh cho tờ khai visa.')}
-    ${fld('Tình trạng hôn nhân', chips(b + 'mar', [['m','Có vợ/chồng'],['w','Góa'],['d','Ly hôn'],['s','Độc thân']]))}
-    ${fld('Số căn cước (CCCD)', inp(b + 'cccd', '036165001234'))}
-    ${fld('Số hộ chiếu', inp(b + 'passNo', 'C1234567'))}
-    ${fld('Ngày cấp hộ chiếu', inp(b + 'passIssue', '', 'date'))}
-    ${fld('Ngày hết hạn hộ chiếu', inp(b + 'passExp', '', 'date'))}
-    ${fld('Nơi cấp hộ chiếu', inp(b + 'passPlace', 'CUC QUAN LY XUAT NHAP CANH'), 'Chép mục nơi cấp trên hộ chiếu. Cách ghi tiếng Anh: Cần xác nhận.')}
-    ${fld('Cơ quan cấp hộ chiếu', inp(b + 'passAuth', 'IMMIGRATION DEPARTMENT'), 'Cần xác nhận cách ghi tiếng Anh.')}
-    ${fld('Địa chỉ ở Việt Nam', inp(b + 'addrVn', 'SO 12, PHO HUE, HAI BA TRUNG, HA NOI'))}
-    ${fld('Điện thoại di động', inp(b + 'mobile', '+84 912 345 678', 'tel'))}
-    ${fld('Điện thoại bàn (nếu có)', inp(b + 'tel', '', 'tel'))}
-    ${fld('Email (nếu có)', inp(b + 'email', '', 'email'))}
-    ${fld('Những lần sang Nhật trước', inp(b + 'prev', 'NONE'), 'Chưa từng sang thì ghi NONE.')}
-    ${fld('Từng bị kết án, trục xuất…?', chips(b + 'crime', [['no','Chưa từng (No cả 6 câu)'],['yes','Có']]), 'Bị án treo cũng tính là có.')}</section>`;
-}
 function vInfo(){
-  const ap = P.apps(S), L = P.letter(S);
-  return hero() + `<section class="card grp"><h2>Trường hợp</h2><p>Mỗi thông tin chỉ nhập một lần. Mọi tờ khai, thư mời, checklist tự cập nhật.</p>
-    ${fld('Mời ai?', chips('who', [['both','Cả bố và mẹ'],['m','Chỉ mẹ'],['f','Chỉ bố']]))}
-    ${fld('Bố mẹ của ai?', chips('side', [['mine','Bố mẹ tôi'],['spouse','Bố mẹ vợ/chồng tôi']]))}
-    ${fld('Ai trả chi phí chuyến đi?', chips('pay', [['me','Tôi (người mời) trả'],['self','Bố mẹ tự trả']]), 'Bạn trả: cần thêm thư bảo lãnh 身元保証書 và giấy tờ thu nhập của bạn.')}
-    ${fld('Bố mẹ nộp hồ sơ ở đâu?', chips('kan', [['hanoi','Hà Nội'],['hcm','TP.HCM'],['danang','Đà Nẵng']]), 'Nộp ở đâu theo vùng bố mẹ sống, có phải qua đại lý được chỉ định không: Cần xác nhận với Đại sứ quán Nhật.')}
-    ${fld('Ngày viết giấy', inp('date', '', 'date'), 'Dùng chung cho thư mời, lịch trình, thư bảo lãnh.')}</section>
-    <section class="card grp"><h2>Bạn (người mời, ở Nhật)</h2><p>Như trên 在留カード và 住民票.</p>
-    ${fld('Họ tên', inp('inv.name', P.SAMPLE.inv))}
-    ${fld('Giới tính', chips('inv.sex', [['女','Nữ'],['男','Nam']]), 'Để web viết đúng "con gái" hay "con trai", "con dâu" hay "con rể".')}
-    ${fld('Ngày sinh', inp('inv.birth', '', 'date'))}
-    ${fld('Mã bưu điện', inp('inv.zip', '160-0004'))}
-    ${fld('Địa chỉ (tiếng Nhật)', inp('inv.addrJp', '東京都新宿区四谷1-6-1'), 'Cho các tờ tiếng Nhật.')}
-    ${fld('Địa chỉ (chữ Latin)', inp('inv.addrEn', '1-6-1 YOTSUYA, SHINJUKU-KU, TOKYO'), 'Cho tờ khai visa tiếng Anh. Ghi chữ Latin hay tiếng Nhật: Cần xác nhận.')}
-    ${fld('Điện thoại', inp('inv.tel', '090-1234-5678', 'tel'))}
-    ${fld('Nghề nghiệp', sel('inv.job', P.INV_JOBS.map(j => [j[0], `${j[1]} · ${j[2]} · ${j[3]}`])))}
-    ${fld('Tên công ty (tiếng Nhật)', inp('inv.company', '〇〇株式会社'))}
-    ${fld('Tư cách lưu trú', sel('inv.status', P.STATUS.map(s => [s[0], `${s[1]} · ${s[2]}`])), 'Chép từ 在留カード. Tên tiếng Anh theo cách gọi của 入管.')}</section>
-    <section class="card grp"><h2>Con (cháu của bố mẹ)</h2>
-    ${fld('Tình trạng', chips('child.state', [['due','Sắp sinh'],['born','Đã sinh']]))}
-    ${fld(S.child.state === 'born' ? 'Ngày sinh của con' : 'Ngày dự sinh', inp('child.date', '', 'date'))}
-    ${fld('Con thứ mấy', chips('child.order', [['1','Con đầu'],['2','Con thứ hai'],['3','Con thứ ba']]))}
-    ${fld('Vì sao cần bố mẹ sang giúp (chọn nhiều)', chips('reasons', P.REASONS.map(r => [r[0], r[1]]), true))}</section>
+  const D = HV.data, me = D.people.find(p => p.me), others = D.people.filter(p => !p.me), sel = new Set((S.invitees || []).map(String)), L = P.letter(S);
+  const meMiss = me ? HP.missing('shinsei', me).concat(HP.missing('hosho', me)).filter((x, i, a) => a.indexOf(x) === i) : ['tất cả'];
+  const pick = others.map(p => `<button type="button" class="chip" data-inv="${p.id}" aria-pressed="${sel.has(String(p.id))}">${esc(p.nh)} <span class="muted">${esc(p.v.ten || 'chưa có tên')}</span></button>`).join('');
+  return hero() + `<section class="card grp"><h2>Người mời và người được mời</h2><p>Thông tin từng người nhập ở tab <a href="./#nha">Người nhà</a> (nhập một lần, dùng cho mọi hồ sơ). Mỗi lần mời, chọn lại người được mời ở đây.</p>
+    ${fld('Người mời', `<div class="derived">${esc(me ? me.nh : 'Tôi')}: <b>${esc((me && me.v.ten) || 'chưa nhập')}</b>${meMiss.length ? ` · còn thiếu: ${esc(meMiss.join(', '))} · <a href="./#nha">trả lời</a>` : ' · đủ thông tin'}</div>`)}
+    ${fld('Người được mời (chọn một hoặc nhiều người)', others.length ? `<div class="chips">${pick}</div>` : '<div class="note">Chưa có ai trong Người nhà. <a href="./#nha">Thêm người</a>.</div>')}
+    ${P.apps(S).map(p => { const raw = D.people.find(x => String(x.id) === p.k), m = HP.missing('shinsei', raw).concat(HP.missing('shohei', raw)).filter((x, i, a) => a.indexOf(x) === i);
+      return m.length ? `<div class="note">${esc(p.nh)} còn thiếu ${m.length} câu: ${esc(m.join(', '))}. <a href="./#nha">Trả lời</a></div>` : ''; }).join('')}</section>
     <section class="card grp"><h2>Chuyến đi</h2>
+    ${fld('Ai trả chi phí chuyến đi?', chips('pay', [['me','Tôi (người mời) trả'],['self','Người sang tự trả']]), 'Bạn trả: cần thêm thư bảo lãnh 身元保証書 và giấy tờ thu nhập của bạn.')}
+    ${fld('Người sang nộp hồ sơ ở đâu?', chips('kan', [['hanoi','Hà Nội'],['hcm','TP.HCM'],['danang','Đà Nẵng']]), 'Nộp ở đâu theo vùng đang sống, có phải qua đại lý được chỉ định không: kiểm tra lại với Đại sứ quán Nhật.')}
+    ${fld('Ngày viết giấy', inp('date', '', 'date'), 'Dùng chung cho thư mời, lịch trình, thư bảo lãnh.')}
     ${fld('Ngày đến Nhật', inp('trip.arr', '', 'date'))}
     ${fld('Ngày về Việt Nam', inp('trip.dep', '', 'date'), 'Tối đa 90 ngày.')}
     ${(() => { const n = P.days(S.trip.arr, S.trip.dep); return n > 90 ? `<div class="note">Từ ngày đến tới ngày về là ${n} ngày, quá 90 ngày.</div>` : ''; })()}
@@ -196,18 +168,21 @@ function vInfo(){
     ${fld('Hãng bay', inp('trip.air', 'VIETNAM AIRLINES'))}
     ${fld('Số chuyến bay đến (nếu đã biết)', inp('trip.fin', 'VN310'))}
     ${fld('Số chuyến bay về (nếu đã biết)', inp('trip.fout', 'VN311'))}
-    ${fld('Ngày bố mẹ nộp hồ sơ (nếu đã biết)', inp('apply', '', 'date'), 'Ghi ở cuối tờ khai visa.')}</section>
-    ${ap.map(p => personBlock(p.k)).join('')}
+    ${fld('Ngày nộp hồ sơ (nếu đã biết)', inp('apply', '', 'date'), 'Ghi ở cuối tờ khai visa.')}</section>
+    <section class="card grp"><h2>Con (cháu của người sang)</h2>
+    ${fld('Tình trạng', chips('child.state', [['due','Sắp sinh'],['born','Đã sinh']]))}
+    ${fld(S.child.state === 'born' ? 'Ngày sinh của con' : 'Ngày dự sinh', inp('child.date', '', 'date'))}
+    ${fld('Con thứ mấy', chips('child.order', [['1','Con đầu'],['2','Con thứ hai'],['3','Con thứ ba']]))}
+    ${fld('Vì sao cần người thân sang giúp (chọn nhiều)', chips('reasons', P.REASONS.map(r => [r[0], r[1]]), true))}</section>
     <section class="card grp"><h2>Những câu web tự ghép (khớp giữa các tờ)</h2>
     <div class="derived">Mục đích (tiếng Nhật, thư mời và lịch trình): <b class="jp">${esc(P.purposeJp(S))}</b></div>
-    <div class="derived">Mục đích (tiếng Anh, tờ khai visa): <b>${esc(P.purposeEn(S) || 'Chọn giới tính của bạn để web ghi')}</b>${P.purposeVi(S) ? ` · ${esc(P.purposeVi(S))}` : ''}</div>
-    <div class="derived">Quan hệ (tiếng Anh): <b>${esc(P.guarEn(S) || '…')}</b>${P.guarVi(S) ? ` · bạn là ${esc(P.guarVi(S))} của bố mẹ` : ''}</div>
+    ${P.apps(S).map(p => `<div class="derived">${esc(p.nh)}, tờ khai visa: <b>${esc(P.purposeEn(S, p) || 'chọn giới tính của bạn ở Người nhà')}</b>${P.purposeVi(S, p) ? ` · ${esc(P.purposeVi(S, p))}` : ''}</div>`).join('')}
     <div class="derived">Thư mời: ${L.edited ? 'bạn đã sửa tay' : 'web tự viết'} · <a href="#thu">xem và sửa</a></div></section>`;
 }
 
 /* ---------- 3. Thư mời: hỏi vài câu, ghép văn bản ---------- */
 const QS = [
-  {k:'who', t:'1. Bạn mời ai?', show:() => chips('who', [['both','Cả bố và mẹ'],['m','Chỉ mẹ'],['f','Chỉ bố']]) + chips('side', [['mine','Bố mẹ tôi'],['spouse','Bố mẹ vợ/chồng tôi']]), ans:() => P.whoVi(S)},
+  {k:'who', t:'1. Bạn mời ai?', help:'Chọn trong Người nhà. Chưa có thì thêm ở tab Người nhà.', show:() => { const o = HV.data.people.filter(p => !p.me), sl = new Set((S.invitees || []).map(String)); return o.length ? `<div class="chips">${o.map(p => `<button type="button" class="chip" data-inv="${p.id}" aria-pressed="${sl.has(String(p.id))}">${esc(p.nh)}</button>`).join('')}</div>` : '<div class="note">Chưa có ai. <a href="./#nha">Thêm người nhà</a>.</div>'; }, ans:() => P.apps(S).map(p => p.nh).join(', ')},
   {k:'state', t:'2. Con đã sinh chưa?', show:() => chips('child.state', [['due','Sắp sinh'],['born','Đã sinh']]), ans:() => S.child.state === 'born' ? 'Đã sinh' : 'Sắp sinh'},
   {k:'date', t:'3. Ngày sinh (hoặc dự sinh), con thứ mấy?', show:() => inp('child.date', '', 'date') + chips('child.order', [['1','Con đầu'],['2','Con thứ hai'],['3','Con thứ ba']]), ans:() => [P.viDate(S.child.date), (P.ORDER[S.child.order] || [])[1]].filter(Boolean).join(', ')},
   {k:'why', t:'4. Vì sao cần bố mẹ sang giúp?', help:'Chọn 1 hoặc nhiều ý. Web viết thành câu tiếng Nhật.', show:() => chips('reasons', P.REASONS.map(r => [r[0], r[1]]), true), ans:() => S.reasons.length + ' lý do'},
@@ -237,29 +212,92 @@ function vLetter(){
 function personTabs(id, base){
   const ap = P.apps(S); if (!P.FORMS[id].perPerson || ap.length < 2) return '';
   const cur = (location.hash.split('-')[2]) || ap[0].k;
-  return `<nav class="seg">${ap.map(p => `<a href="#${base}-${id}-${p.k}" class="${cur === p.k ? 'on' : ''}">Tờ của ${p.k === 'f' ? 'bố' : 'mẹ'}</a>`).join('')}</nav>`;
+  return `<nav class="seg">${ap.map(p => `<a href="#${base}-${id}-${p.k}" class="${cur === p.k ? 'on' : ''}">Tờ của ${esc(p.nh)}</a>`).join('')}</nav>`;
 }
 const curP = id => { const k = location.hash.split('-')[2]; return P.apps(S).find(x => x.k === k) || P.apps(S)[0]; };
 function vTyped(id){
   const F = P.FORMS[id], p = curP(id);
-  return hero() + `<section class="card"><div class="crumb">Đánh máy</div><h2>${esc(F.t)} <span class="jp">${esc(F.j)}</span>${F.side === 'vn' ? '<span class="forpar">Bố mẹ điền ở Việt Nam</span>' : ''}</h2>
-    <p class="small">Chữ màu xanh là thông tin lấy từ phần "Thông tin". Muốn sửa, vào <a href="#tt">Thông tin</a>${id === 'shohei' ? ' hoặc <a href="#thu">Thư mời</a>' : ''}. Ô trống thì PDF để trống.</p>${personTabs(id, 'f')}
-    <div class="acts"><button class="btn pri" data-dl="${id}" data-p="${p.k}">Tải PDF đã điền</button><a class="btn" href="#h-${id}${F.perPerson && P.apps(S).length > 1 ? '-' + p.k : ''}">Hướng dẫn</a><a class="btn" href="${F.file}" download>Mẫu trắng</a></div>
+  return hero() + `<section class="card"><div class="crumb">Đánh máy</div><h2>${esc(F.t)} <span class="jp">${esc(F.j)}</span>${F.side === 'vn' ? '<span class="forpar">Người sang điền ở Việt Nam</span>' : ''}</h2>
+    <p class="small">Chữ màu xanh lấy từ <a href="./#nha">Người nhà</a> và <a href="#tt">Người & chuyến đi</a>. Muốn sửa, vào đó${id === 'shohei' ? ' hoặc <a href="#thu">Thư mời</a>' : ''}. Ô trống thì PDF để trống.</p>${personTabs(id, 'f')}
+    <div class="acts"><button class="btn pri" data-dl="${id}" data-p="${p.k}">Tải PDF đã điền</button><a class="btn" href="#h-${id}${F.perPerson && P.apps(S).length > 1 ? '-' + p.k : ''}">Hướng dẫn</a><a class="btn" href="#chup-${id}">Chụp giấy, in chữ đè</a><a class="btn" href="${F.file}" download>Mẫu trắng</a></div>
     ${F.acro ? '<p class="small">Tờ này có sẵn ô điền trong PDF: web điền thẳng vào ô, mở bằng máy tính vẫn sửa được. Chữ ký để trống để ký tay.</p>' : '<p class="small">Mẫu này không có ô điền sẵn: web đặt chữ đúng vị trí từng ô trên bản gốc của 外務省.</p>'}</section>
     ${F.pages.map((_, i) => `<section class="card">${sheetHtml(id, i, p)}</section>`).join('')}`;
 }
 
+
+/* ---------- Chụp tờ giấy, căn 4 góc, đặt chữ đen vào đúng ô ---------- */
+/* Ma trận chiếu (homography) từ toạ độ tờ mẫu (pt) sang toạ độ ảnh */
+function homography(src, dst){
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++){ const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+  for (let c = 0; c < 8; c++){ let m = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
+    [A[c], A[m]] = [A[m], A[c]]; [b[c], b[m]] = [b[m], b[c]];
+    for (let r = 0; r < 8; r++){ if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; } }
+  const h = b.map((v, i) => v / A[i][i]); return (x, y) => { const w = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
+}
+const SH = {img:null, cn:null, pg:0, mode:'print', drag:-1};
+function vShot(id){
+  const F = P.FORMS[id], p = curP(id);
+  return hero() + `<section class="card"><div class="crumb">Chụp giấy</div><h2>Chụp tờ ${esc(F.t.toLowerCase())} <span class="jp">${esc(F.j)}</span>, web đặt chữ vào đúng ô</h2>
+    <p class="small">3 bước: chụp hoặc chọn ảnh tờ giấy, kéo 4 chấm cam vào 4 góc của tờ giấy, xem kết quả. Ảnh chỉ xử lý trên máy, không gửi đi đâu; rời trang này là ảnh bị xoá.</p>${personTabs(id, 'chup')}
+    ${F.pages.length > 1 ? `<nav class="seg">${F.pages.map((_, i) => `<a href="#" data-shpg="${i}" class="${SH.pg === i ? 'on' : ''}">Trang ${i + 1}</a>`).join('')}</nav>` : ''}
+    <div class="mode2"><button data-shmode="print" class="${SH.mode === 'print' ? 'on' : ''}">In chữ lên tờ giấy</button><button data-shmode="guide" class="${SH.mode === 'guide' ? 'on' : ''}">Chỉ xem hướng dẫn</button></div></section>
+    <div class="shot"><section class="card"><label class="upl">Chụp hoặc chọn ảnh tờ giấy: <input type="file" accept="image/*" capture="environment" data-shfile></label>
+      <div class="stage"><canvas id="shc" aria-label="Ảnh tờ giấy và chữ web đặt vào"></canvas>${SH.img ? '' : '<p class="small" style="padding:16px">Chưa có ảnh. Chụp thẳng, đủ sáng, thấy đủ 4 góc tờ giấy.</p>'}</div>
+      <p class="small">Kéo từng chấm cam vào đúng 4 góc của tờ giấy (trên trái, trên phải, dưới phải, dưới trái).</p></section>
+    <section class="card">${SH.mode === 'print' ? `<h2>In chữ lên tờ giấy</h2><p class="small">Chữ màu đen trên ảnh là phần web sẽ in. Đặt tờ mẫu (đã in sẵn, chưa viết) vào máy in, in file "chỉ phần chữ" ở tỉ lệ 100% (Actual size) là chữ rơi vào đúng ô. Thử trước trên giấy thường rồi đặt chồng lên tờ mẫu để so.</p>
+      <div class="acts"><button class="btn pri" data-shpdf="${id}" data-p="${p.k}">Tải PDF chỉ phần chữ</button><button class="btn" data-shpng ${SH.img ? '' : 'disabled'}>Tải ảnh đã điền</button></div><p class="small">Chữ ký bạn ký tay.</p>`
+      : `<h2>Chỉ xem hướng dẫn</h2><p class="small">Tờ phải viết tay: chép y từng ô theo nội dung thật dưới đây.</p><ul class="gl">${guideItems(id, p).filter(x => x.g.pg === SH.pg).map(({g, show, sample}) => `<li><span class="n">${g.n}</span><div><div class="t">${esc(g.vi)}<span>${esc(g.lab)}</span></div><div class="ex ${sample ? 'sample' : ''}">${esc(show)}</div></div></li>`).join('')}</ul>`}</section></div>`;
+}
+function shDraw(withHandles){
+  const c = $('#shc'); if (!c || !SH.img) return null; const id = (location.hash.split('-')[1]), F = P.FORMS[id], d = F.pages[SH.pg], p = curP(id);
+  const W = SH.img.width, H = SH.img.height; c.width = W; c.height = H; const x = c.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(SH.img, 0, 0);
+  const cn = SH.cn || (SH.cn = [[W * .06, H * .05], [W * .94, H * .05], [W * .94, H * .95], [W * .06, H * .95]]);
+  const Hm = homography([[0, 0], [d.w, 0], [d.w, d.h], [0, d.h]], cn);
+  if (SH.mode === 'print') (pagesOf(id, p)[SH.pg] || []).forEach(cell => {
+    const [cx, cy, cw, ch] = cell.r, o = Hm(cx, cy), ex = Hm(cx + cw, cy), ey = Hm(cx, cy + ch);
+    const a = (ex[0] - o[0]) / cw, b = (ex[1] - o[1]) / cw, cc = (ey[0] - o[0]) / ch, dd = (ey[1] - o[1]) / ch;
+    x.setTransform(a, b, cc, dd, o[0] - a * cx - cc * cy, o[1] - b * cx - dd * cy); drawCells(x, [cell], 1, '#000000');
+  });
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  if (withHandles){ x.strokeStyle = 'rgba(224,90,43,.9)'; x.lineWidth = Math.max(2, W / 400); x.beginPath(); cn.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.stroke();
+    cn.forEach(q => { x.fillStyle = 'rgba(224,90,43,.35)'; x.beginPath(); x.arc(q[0], q[1], Math.max(14, W / 45), 0, 7); x.fill(); x.stroke(); }); }
+  return c;
+}
+async function shLoad(file){
+  const url = URL.createObjectURL(file);
+  try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); SH.img = c; SH.cn = null; } finally { URL.revokeObjectURL(url); }
+}
+function shWipe(){ if (SH.img){ SH.img.width = 1; SH.img = null; } SH.cn = null; }
+async function textOnlyPdf(btn, id, pk){
+  const F = P.FORMS[id], p = P.apps(S).find(x => x.k === pk) || P.apps(S)[0], old = btn.textContent; btn.disabled = true; btn.textContent = 'Đang tạo PDF…';
+  try { const pdf = await PDFLib.PDFDocument.create(), cells = pagesOf(id, p);
+    for (let i = 0; i < F.pages.length; i++){ const d = F.pages[i], page = pdf.addPage([d.w, d.h]); await overlayPng(pdf, page, cells[i] || [], d.w, d.h); }
+    download(await pdf.save(), `${F.j}${F.perPerson ? '-' + slug(p) : ''}-chi-phan-chu.pdf`); btn.textContent = 'Đã tải xong'; }
+  catch(e){ console.error(e); btn.textContent = 'Lỗi, thử lại'; }
+  setTimeout(() => { btn.disabled = false; btn.textContent = old; }, 1800);
+}
+document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('#shc'); if (!c || !SH.cn) return; const r = c.getBoundingClientRect(), k = c.width / r.width, px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
+  let best = -1, bd = 1e9; SH.cn.forEach((q, i) => { const dd = Math.hypot(q[0] - px, q[1] - py); if (dd < bd){ bd = dd; best = i; } }); if (bd < 60 * k){ SH.drag = best; c.setPointerCapture(e.pointerId); e.preventDefault(); } });
+document.addEventListener('pointermove', e => { if (SH.drag < 0) return; const c = $('#shc'); if (!c) return; const r = c.getBoundingClientRect(), k = c.width / r.width; SH.cn[SH.drag] = [Math.max(0, Math.min(c.width, (e.clientX - r.left) * k)), Math.max(0, Math.min(c.height, (e.clientY - r.top) * k))]; shDraw(true); });
+document.addEventListener('pointerup', () => { SH.drag = -1; });
+
 /* ---------- Hướng dẫn từng tờ ---------- */
+const MATCH = {shinsei:{3:'Thư mời 招へい理由書, thư bảo lãnh (ngày sinh)', 9:'hộ chiếu thật: kiểm tra lại từng chữ', 12:'Thư mời ô 招へい目的', 13:'Lịch trình 滞在予定表 (ngày đến, ngày về)', 15:'Thư mời, thư bảo lãnh (người mời, địa chỉ)', 20:'Thư bảo lãnh 身元保証書'}, shohei:{6:'Tờ khai visa (họ tên)', 7:'Tờ khai visa (ngày sinh)'}, hosho:{3:'Thư mời (người sang)', 4:'Tờ khai visa ô 15'}};
 function guideItems(id, p){
   return (P.G[id] || []).map(g => { const v = String(g.v(S, p) || '').trim(), vn = g.vn ? g.vn(S, p) : '';
     return {g, v, vn, show: v || g.ex, sample: !v}; });
 }
 function vGuide(id){
   const F = P.FORMS[id], p = curP(id), items = guideItems(id, p);
-  const list = items.map(({g, show, sample, vn}) => `<li><span class="n">${g.n}</span><div><div class="t">${esc(g.vi)}<span>${esc(g.lab)}</span></div><p>${esc(g.help)}</p>
-    <div class="ex ${sample ? 'sample' : ''}"><i>${sample ? 'Ví dụ mẫu:' : 'Ví dụ:'}</i>${esc(show)}</div>${(vn || g.exvi) ? `<div class="exvi">Nghĩa: ${esc(vn || g.exvi)}</div>` : ''}${g.cx ? `<div class="note">${esc(g.cx)}</div>` : ''}</div></li>`).join('');
-  return hero() + `<section class="card"><div class="crumb">Hướng dẫn</div><h2>Cách điền ${esc(F.t.toLowerCase())} <span class="jp">${esc(F.j)}</span>${F.side === 'vn' ? '<span class="forpar">Bố mẹ điền ở Việt Nam</span>' : ''}</h2>
-    <p class="small">${F.lang === 'en' ? 'Viết chữ IN HOA, không dấu, giống hệt hộ chiếu. ' : ''}Mỗi ô có ví dụ: chép theo, thay bằng thông tin của mình. Ví dụ lấy từ thông tin bạn đã nhập; ô chưa nhập hiện ví dụ mẫu màu nhạt.</p>${personTabs(id, 'h')}
+  const list = items.map(({g, show, sample, vn}) => { const mt = !sample && (MATCH[id] || {})[g.n]; return `<li><span class="n">${g.n}</span><div><div class="t">${esc(g.vi)}<span>${esc(g.lab)}</span><em class="stt ${sample ? 'ex' : mt ? 'link' : 'ok'}">${sample ? 'Ví dụ' : mt ? 'Phải trùng' : 'Chép y'}</em></div><p>${esc(g.help)}</p>${mt ? `<small class="from">Trùng với: ${esc(mt)}</small>` : ''}
+    <div class="ex ${sample ? 'sample' : ''}"><i>${sample ? 'Ví dụ mẫu:' : 'Ví dụ:'}</i>${esc(show)}</div>${(vn || g.exvi) ? `<div class="exvi">Nghĩa: ${esc(vn || g.exvi)}</div>` : ''}${g.cx ? `<div class="note">${esc(g.cx)}</div>` : ''}</div></li>`; }).join('');
+  return hero() + `<section class="card"><div class="crumb">Hướng dẫn</div><h2>Cách điền ${esc(F.t.toLowerCase())} <span class="jp">${esc(F.j)}</span>${F.side === 'vn' ? '<span class="forpar">Người sang điền ở Việt Nam</span>' : ''}</h2>
+    <div class="legend"><span><i class="lg ok"></i>Đã có thông tin: chép y</span><span><i class="lg link"></i>Phải trùng với giấy khác</span><span><i class="lg ex"></i>Chưa có: đây là ví dụ, tự ghi của mình</span></div><p class="small">${F.lang === 'en' ? 'Viết chữ IN HOA, không dấu, giống hệt hộ chiếu. ' : ''}Mỗi ô có ví dụ: chép theo, thay bằng thông tin của mình. Ví dụ lấy từ thông tin bạn đã nhập; ô chưa nhập hiện ví dụ mẫu màu nhạt.</p>${personTabs(id, 'h')}
     <div class="acts"><button class="btn" data-print="guide">In hướng dẫn</button><button class="btn pri" data-gpdf="${id}" data-p="${p.k}">Tải PDF cho bố mẹ</button><a class="btn" href="#f-${id}">Đánh máy</a></div></section>
     <div class="wz"><section class="card">${F.pages.map((_, i) => sheetHtml(id, i, p, (P.G[id] || []).filter(g => g.pg === i))).join('<div style="height:12px"></div>')}<p class="small">Ảnh: mẫu chính thức của 外務省, số màu cam là thứ tự giải thích.</p></section>
     <section class="card"><ul class="gl">${list}</ul></section></div>`;
@@ -289,7 +327,7 @@ async function guidePdf(btn, id, pk){
       if (g.cx) line(g.cx, `400 ${10 * k}px ${VF}`, '#B45309', 15, 14); y += 8 * k;
     });
     pages.push(c); for (const pc of pages) await flush(pc);
-    download(await pdf.save(), `huong-dan-${id}${F.perPerson ? '-' + (p.k === 'f' ? 'bo' : 'me') : ''}.pdf`); btn.textContent = 'Đã tải xong';
+    download(await pdf.save(), `huong-dan-${id}${F.perPerson ? '-' + slug(p) : ''}.pdf`); btn.textContent = 'Đã tải xong';
   } catch(e){ console.error(e); btn.textContent = 'Lỗi, thử lại'; }
   setTimeout(() => { btn.disabled = false; btn.textContent = old; }, 1800);
 }
@@ -318,6 +356,7 @@ addEventListener('afterprint', () => document.body.classList.remove('pr'));
 
 /* ---------- Điều hướng ---------- */
 function render(){
+  if (!S || !HV.unlocked) return; sync(); HV.header('hoso');
   const h = location.hash.slice(1) || 'ds', [v, id] = h.split('-');
   let html;
   if (v === 'tt') html = vInfo();
@@ -325,8 +364,10 @@ function render(){
   else if (v === 'to') html = vForms(false);
   else if (v === 'f' && P.FORMS[id]) html = vTyped(id);
   else if (v === 'h' && P.FORMS[id]) html = vGuide(id);
+  else if (v === 'chup' && P.FORMS[id]) html = vShot(id);
   else html = vChecklist();
-  $('#app').innerHTML = html; paintSheets();
+  if (v !== 'chup') shWipe();
+  $('#app').innerHTML = html; paintSheets(); if (v === 'chup') shDraw(true);
 }
 addEventListener('hashchange', () => { editing = false; render(); scrollTo({top:0}); });
 document.addEventListener('input', e => {
@@ -334,12 +375,15 @@ document.addEventListener('input', e => {
   if (t.dataset.in){ set(t.dataset.in, t.value); paintSheets(); }
   if (t.dataset.letter){ S.letter[t.dataset.letter] = t.value; save(); }
 });
-document.addEventListener('change', e => {
+document.addEventListener('change', async e => {
   const t = e.target;
+  if (t.dataset.shfile != null && t.files[0]){ await shLoad(t.files[0]); t.value = ''; render(); return; }
   if (t.dataset.ck){ S.done[t.dataset.ck] = t.checked; save(); render(); }
   else if (t.dataset.in && (t.type === 'date' || t.tagName === 'SELECT')){ set(t.dataset.in, t.value); render(); }
 });
 document.addEventListener('click', e => {
+  const iv = e.target.closest('[data-inv]');
+  if (iv){ const id = +iv.dataset.inv, a = S.invitees || (S.invitees = []), k = a.map(String).indexOf(String(id)); if (k < 0) a.push(id); else a.splice(k, 1); save(); render(); return; }
   const c = e.target.closest('[data-chip]');
   if (c){ const path = c.dataset.chip, v = c.dataset.v; if (c.dataset.multi){ const a = (get(path) || []).slice(); const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); set(path, a); } else set(path, v); render(); return; }
   const a = e.target.closest('[data-act]');
@@ -350,11 +394,21 @@ document.addEventListener('click', e => {
     if (x === 'letter-done'){ editing = false; render(); }
     if (x === 'letter-reset'){ S.letter = {purpose:'', keii:'', rel:''}; save(); editing = false; render(); }
     return; }
+  const sm = e.target.closest('[data-shmode]'); if (sm){ SH.mode = sm.dataset.shmode; render(); return; }
+  const sg = e.target.closest('[data-shpg]'); if (sg){ e.preventDefault(); SH.pg = +sg.dataset.shpg; SH.cn = null; render(); return; }
+  const sp = e.target.closest('[data-shpdf]'); if (sp){ textOnlyPdf(sp, sp.dataset.shpdf, sp.dataset.p); return; }
+  if (e.target.closest('[data-shpng]')){ const c = shDraw(false); if (c) c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'to-giay-da-dien.png'; document.body.appendChild(a); a.click(); a.remove(); shDraw(true); }); return; }
   const d = e.target.closest('[data-dl]'); if (d){ doDownload(d, d.dataset.dl, d.dataset.p); return; }
   const g = e.target.closest('[data-gpdf]'); if (g){ guidePdf(g, g.dataset.gpdf, g.dataset.p); return; }
   const pr = e.target.closest('[data-print]'); if (pr){ pr.dataset.print === 'checklist' ? printChecklist() : printGuide(location.hash.slice(1).split('-')[1]); }
 });
-render();
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(() => {});
-window.HS = {S:() => S, makePdf, render};
+function start(){
+  const D = HV.data; D.cases.bome = deepFill(P.blank(), D.cases.bome || {}); S = D.cases.bome;
+  if (!S.date){ const n = new Date(); S.date = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; }
+  render();
+}
+document.addEventListener('hv-open', start);
+document.addEventListener('hv-lock', () => { S = null; $('#app').innerHTML = ''; });
+window.HS = {S:() => S, makePdf, render, shot:{SH, draw:shDraw}};
+HV.header('hoso'); HV.boot();
 })();

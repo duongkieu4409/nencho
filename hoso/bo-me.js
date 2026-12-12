@@ -31,31 +31,36 @@ const find = (list, k) => list.find(x => x[0] === k);
 
 /* ---------- Trạng thái ban đầu ---------- */
 const person = () => ({name:'', birth:'', pob:'', job:'', cccd:'', passNo:'', passIssue:'', passExp:'', passPlace:'', passAuth:'', addrVn:'', mobile:'', tel:'', email:'', prev:'', mar:'', crime:''});
-const blank = () => ({date:'', kan:'hanoi', pay:'me', who:'both', side:'mine', apply:'',
-  inv:{name:'', sex:'', birth:'', zip:'', addrJp:'', addrEn:'', tel:'', job:'', company:'', status:''},
-  f:person(), m:person(), child:{state:'due', date:'', order:'1'}, reasons:[], trip:{arr:'', dep:'', port:'', air:'', fin:'', fout:''},
+const blank = () => ({date:'', kan:'hanoi', pay:'me', apply:'', invitees:[],
+  child:{state:'due', date:'', order:'1'}, reasons:[], trip:{arr:'', dep:'', port:'', air:'', fin:'', fout:''},
   letter:{purpose:'', keii:'', rel:''}, done:{}});
 
 /* ---------- Suy ra từ dữ liệu ---------- */
-const apps = S => (S.who === 'f' ? ['f'] : S.who === 'm' ? ['m'] : ['f', 'm']).map(k => Object.assign({k, sex:k === 'f' ? '男' : '女'}, S[k]));
-const relJp = (S, k) => S.side === 'mine' ? (k === 'f' ? '父' : '母') : ((S.inv.sex === '女' ? '夫の' : '妻の') + (k === 'f' ? '父' : '母'));
-const relVi = (S, k) => S.side === 'mine' ? (k === 'f' ? 'bố' : 'mẹ') : (k === 'f' ? 'bố ' : 'mẹ ') + (S.inv.sex === '女' ? 'chồng' : 'vợ');
+/* Người được mời lấy từ tab Người nhà (hoso.js gắn vào S._apps, người mời vào S.inv) */
+const apps = S => S._apps || [];
+const pOf = (S, k) => typeof k === 'object' && k ? k : (apps(S).find(x => x.k === k) || apps(S)[0] || {rel:'other'});
+const sp = S => S.inv && S.inv.sex === '女' ? 'f' : 'm';
+const REL_JP = {f:'父', m:'母', sib:'兄弟姉妹', sp:'配偶者', kid:'子', other:'親族'};
+const relJp = (S, k) => { const p = pOf(S, k); if (p.rel === 'fil' || p.rel === 'mil') return (sp(S) === 'f' ? '夫の' : '妻の') + (p.rel === 'fil' ? '父' : '母'); return REL_JP[p.rel] || '親族'; };
+const relVi = (S, k) => { const p = pOf(S, k); return ({f:'bố', m:'mẹ', fil:'bố ' + (sp(S) === 'f' ? 'chồng' : 'vợ'), mil:'mẹ ' + (sp(S) === 'f' ? 'chồng' : 'vợ'), sib:'anh chị em', sp:'vợ/chồng', kid:'con', other:'họ hàng'})[p.rel] || 'họ hàng'; };
 /* Người mời là gì của người sang (tiếng Anh cho tờ khai visa) */
-const guarEn = S => S.side === 'mine' ? (S.inv.sex === '女' ? 'DAUGHTER' : S.inv.sex === '男' ? 'SON' : '') : (S.inv.sex === '女' ? 'DAUGHTER-IN-LAW' : S.inv.sex === '男' ? 'SON-IN-LAW' : '');
-const guarVi = S => ({DAUGHTER:'con gái', SON:'con trai', 'DAUGHTER-IN-LAW':'con dâu', 'SON-IN-LAW':'con rể'})[guarEn(S)] || '';
+const guarEn = (S, k) => { const p = pOf(S, k), f = sp(S) === 'f', known = S.inv && S.inv.sex; if (!known) return '';
+  return ({f:f ? 'DAUGHTER' : 'SON', m:f ? 'DAUGHTER' : 'SON', fil:f ? 'DAUGHTER-IN-LAW' : 'SON-IN-LAW', mil:f ? 'DAUGHTER-IN-LAW' : 'SON-IN-LAW', sib:f ? 'SISTER' : 'BROTHER', sp:f ? 'WIFE' : 'HUSBAND', kid:f ? 'MOTHER' : 'FATHER', other:'RELATIVE'})[p.rel] || 'RELATIVE'; };
+const guarVi = (S, k) => ({DAUGHTER:'con gái', SON:'con trai', 'DAUGHTER-IN-LAW':'con dâu', 'SON-IN-LAW':'con rể', SISTER:'chị/em gái', BROTHER:'anh/em trai', WIFE:'vợ', HUSBAND:'chồng', MOTHER:'mẹ', FATHER:'bố', RELATIVE:'họ hàng'})[guarEn(S, k)] || '';
 const born = S => S.child.state === 'born';
 const purposeJp = S => born(S) ? '親族訪問（育児補助）' : '親族訪問（出産前後の家事・育児補助）';
-const purposeEn = S => guarEn(S) ? `VISITING MY ${guarEn(S)} (CHILD CARE)` : '';
-const purposeVi = S => guarVi(S) ? `Thăm ${guarVi(S)} (giúp chăm cháu)` : '';
-const whoJp = S => S.who === 'both' ? '父母' : relJp(S, S.who);
-const whoVi = S => S.who === 'both' ? (S.side === 'mine' ? 'bố mẹ' : 'bố mẹ ' + (S.inv.sex === '女' ? 'chồng' : 'vợ')) : relVi(S, S.who);
+const purposeEn = (S, k) => guarEn(S, k) ? `VISITING MY ${guarEn(S, k)} (CHILD CARE)` : '';
+const purposeVi = (S, k) => guarVi(S, k) ? `Thăm ${guarVi(S, k)} (giúp chăm cháu)` : '';
+const whoJp = S => apps(S).map(p => relJp(S, p)).join('と') || '申請人';
+const whoVi = S => apps(S).map(p => relVi(S, p)).join(' và ') || 'người được mời';
 const portJp = S => (find(PORTS, S.trip.port) || [])[1] || '';
 const invJobJp = S => { const j = find(INV_JOBS, S.inv.job); return j ? j[2] + (S.inv.company ? `（${S.inv.company}）` : '') : ''; };
 const invJobEn = S => { const j = find(INV_JOBS, S.inv.job); return j ? j[3] : ''; };
 const statusEn = S => { const s = find(STATUS, S.inv.status); return s ? s[2] : ''; };
 /* Ô trên tờ khai visa tối đa 56 ký tự: tên dài dùng bản rút gọn */
 const statusVisa = S => { const s = find(STATUS, S.inv.status); if (!s) return ''; const full = `VIET NAM / ${s[2]}`; return full.length <= 56 ? full : `VIET NAM / ${s[3] || s[2]}`; };
-const guarJp = S => S.side === 'mine' ? (S.inv.sex === '女' ? '申請人の娘' : S.inv.sex === '男' ? '申請人の息子' : '') : (S.inv.sex === '女' ? '申請人の息子の妻' : S.inv.sex === '男' ? '申請人の娘の夫' : '');
+const guarJp = (S, k) => { const p = pOf(S, k), f = sp(S) === 'f'; if (!(S.inv && S.inv.sex)) return '';
+  return '申請人の' + (({f:f ? '娘' : '息子', m:f ? '娘' : '息子', fil:f ? '息子の妻' : '娘の夫', mil:f ? '息子の妻' : '娘の夫', sib:f ? '姉妹' : '兄弟', sp:f ? '妻' : '夫', kid:f ? '母' : '父', other:'親族'})[p.rel] || '親族'); };
 
 /* ---------- Thư mời: ghép câu từ mẫu soạn sẵn ---------- */
 function letterAuto(S){
@@ -69,8 +74,8 @@ function letterAuto(S){
   const keii = rs.map(r => r[2]).join('') + `そこで${whoJp(S)}に来日を依頼し、了承を得た。` + pay[0];
   const keiiV = rs.map(r => r[3]).join(' ') + ` Vì vậy đã nhờ ${whoVi(S)} sang Nhật và được đồng ý. ` + pay[1];
   const ap = apps(S);
-  const rel = ap.length > 1 ? `申請人は招へい人の${relJp(S, 'f')}であり、同行者は招へい人の${relJp(S, 'm')}である。` : `申請人は招へい人の${relJp(S, ap[0].k)}である。`;
-  const relV = ap.length > 1 ? `Người xin visa là ${relVi(S, 'f')} của người mời; người đi cùng là ${relVi(S, 'm')} của người mời.` : `Người xin visa là ${relVi(S, ap[0].k)} của người mời.`;
+  const rel = !ap.length ? '' : ap.length > 1 ? `申請人は招へい人の${relJp(S, ap[0])}であり、同行者は招へい人の${ap.slice(1).map(p => relJp(S, p)).join('、')}である。` : `申請人は招へい人の${relJp(S, ap[0])}である。`;
+  const relV = !ap.length ? '' : ap.length > 1 ? `Người xin visa là ${relVi(S, ap[0])} của người mời; người đi cùng là ${ap.slice(1).map(p => relVi(S, p)).join(', ')} của người mời.` : `Người xin visa là ${relVi(S, ap[0])} của người mời.`;
   return {purpose, keii, rel, vi:{purpose:purposeV, keii:keiiV, rel:relV}};
 }
 const letter = S => { const a = letterAuto(S), L = S.letter || {}; return {purpose:L.purpose || a.purpose, keii:L.keii || a.keii, rel:L.rel || a.rel, vi:a.vi, edited:!!(L.purpose || L.keii || L.rel)}; };
@@ -141,7 +146,7 @@ function cellsMeibo(S){
 /* 査証申請書: điền thẳng vào ô có sẵn trong PDF (tên ô lấy từ file gốc) */
 const P1 = 'topmostSubform[0].Page1[0].', P2 = 'topmostSubform[0].Page2[0].';
 function visaFields(S, p){
-  const I = S.inv, n = (p.name ? latin(p.name).split(/\s+/) : []), other = apps(S).find(x => x.k !== p.k);
+  const I = S.inv, n = (p.name ? latin(p.name).split(/\s+/) : []), other = apps(S).find(x => x.k !== p.k && (({f:'m', m:'f', fil:'mil', mil:'fil'})[p.rel] === x.rel));
   const len = days(S.trip.arr, S.trip.dep);
   return [
     {f:P1 + 'T2[0]', pg:0, r:[211,209,339,12], t:n[0] || ''},
@@ -158,7 +163,7 @@ function visaFields(S, p){
     {f:P1 + '#area[9].T53[0]', pg:0, r:[471,399,79,12], t:dmy(p.passIssue)},
     {f:P1 + '#area[0].T57[0]', pg:0, r:[142,419,255,12], t:latin(p.passAuth)},
     {f:P1 + '#area[0].T59[0]', pg:0, r:[478,419,72,12], t:dmy(p.passExp)},
-    {f:P1 + 'T68[2]', pg:0, r:[267,446,283,24], t:purposeEn(S)},
+    {f:P1 + 'T68[2]', pg:0, r:[267,446,283,24], t:purposeEn(S, p)},
     {f:P1 + 'T68[3]', pg:0, r:[213,479,92,12], t:len > 0 ? `${len} DAYS` : ''},
     {f:P1 + 'T66[0]', pg:0, r:[412,479,137,12], t:dmy(S.trip.arr)},
     {f:P1 + '#area[10].T68[0]', pg:0, r:[172,499,119,12], t:S.trip.port},
@@ -178,7 +183,7 @@ function visaFields(S, p){
     {f:P2 + 'guarantor_adr[0]', pg:1, r:[130,108,419,24], t:latin(I.addrEn)},
     {f:P2 + '#area[3].T14[1]', pg:1, r:[151,139,78,12], t:dmy(I.birth)},
     ...(I.sex ? [{radio:P2 + 'RB1[0]', v:I.sex === '男' ? 'M' : 'F', pg:1, r:I.sex === '男' ? [327,140,10,10] : [384,140,10,10]}] : []),
-    {f:P2 + 'T25[1]', pg:1, r:[208,158,342,12], t:guarEn(S)},
+    {f:P2 + 'T25[1]', pg:1, r:[208,158,342,12], t:guarEn(S, p)},
     {f:P2 + 'T5[0]', pg:1, r:[267,177,283,12], t:invJobEn(S)},
     {f:P2 + 'T5[1]', pg:1, r:[253,196,297,12], t:statusVisa(S)},
     {f:P2 + '#area[2].T19[0]', pg:1, r:[121,234,285,12], t:'SAME AS ABOVE'},
@@ -187,9 +192,15 @@ function visaFields(S, p){
   ];
 }
 
+const kankeiD = S => { const r = new Set(apps(S).map(p => p.rel)), out = [];
+  if (r.has('f') || r.has('m')) out.push('Giấy khai sinh của bạn (có tên bố mẹ).');
+  if (r.has('fil') || r.has('mil')) out.push('Giấy khai sinh của vợ/chồng bạn và giấy đăng ký kết hôn.');
+  if (r.has('sib')) out.push('Giấy khai sinh của bạn và của người được mời (cùng bố mẹ).');
+  if (r.has('sp') || r.has('kid') || r.has('other') || !out.length) out.push('Giấy tờ chứng minh quan hệ (khai sinh, kết hôn…): kiểm tra lại với nơi nộp.');
+  return out.join(' '); };
 /* ---------- Checklist theo bảng kê 外務省 (2025年4月) ---------- */
 function checklist(S){
-  const n = apps(S).length, J = S.pay === 'me', both = n > 1 ? 'bố + mẹ' : '';
+  const n = Math.max(1, apps(S).length), J = S.pay === 'me', both = apps(S).length > 1 ? apps(S).map(p => p.nh).join(' + ') : '';
   const jp = [
     {id:'shohei', t:'Thư mời', j:'招へい理由書', d:'Bạn điền trong web, in ra. Nộp bản gốc hoặc bản sao.', q:1, form:'shohei', tags:[['Có mẫu'], ['Đánh máy được', 'ok']]},
     {id:'riyu', t:'Giấy tờ về lý do mời', j:'招へい理由に関する資料', d:'Bảng kê lấy ví dụ: thiệp mời, giấy chẩn đoán (診断書). Với sinh con: bản sao trang dự sinh trong 母子健康手帳 hoặc giấy của bệnh viện.', q:1, tags:[['Cần xác nhận: giấy nào phù hợp', 'cx']]},
@@ -203,11 +214,11 @@ function checklist(S){
     {id:'zairyu', t:'Bản sao thẻ lưu trú (2 mặt)', j:'在留カード（表・裏）写し', d:'Tự photo.', q:1},
     {id:'ryoken', t:'Bản sao hộ chiếu của bạn', j:'旅券 写し', d:'Tự photo.', q:1});
   const vn = [
-    {id:'shinsei', t:'Tờ khai xin visa', j:'査証申請書', d:'Mỗi người 1 tờ (2 trang). Bố mẹ tự ký tay.', q:n, nlab:both, form:'shinsei', tags:[['Có mẫu'], ['Đánh máy được', 'ok'], ['Chữ ký viết tay', 'cx']]},
+    {id:'shinsei', t:'Tờ khai xin visa', j:'査証申請書', d:'Mỗi người 1 tờ (2 trang). Người sang tự ký tay.', q:n, nlab:both, form:'shinsei', tags:[['Có mẫu'], ['Đánh máy được', 'ok'], ['Chữ ký viết tay', 'cx']]},
     {id:'photo', t:'Ảnh 4,5 × 3,5 cm', j:'写真', d:'Mỗi người 1 ảnh. Cỡ ảnh theo ô dán trên tờ khai.', q:n, nlab:both},
     {id:'pass', t:'Hộ chiếu', j:'旅券', d:'Bản gốc, còn hạn.', q:n, nlab:both},
     {id:'flight', t:'Giấy tờ chuyến bay', j:'利用予定の航空便が記載された書類', d:'Giấy có ngày đi, ngày về (ví dụ giữ chỗ vé). Không bắt buộc mua vé trước.', q:1, tags:[['Cần xác nhận: mỗi người 1 bản?', 'cx']]},
-    {id:'kankei', t:'Giấy chứng minh quan hệ', j:'親族関係を証する書類（出生証明書 等）', d: S.side === 'mine' ? 'Giấy khai sinh của bạn (có tên bố mẹ).' : 'Giấy khai sinh của vợ/chồng bạn và giấy đăng ký kết hôn.', q:1, tags:[['Cần xác nhận: có cần dịch', 'cx']]},
+    {id:'kankei', t:'Giấy chứng minh quan hệ', j:'親族関係を証する書類（出生証明書 等）', d: kankeiD(S), q:1, tags:[['Cần xác nhận: có cần dịch', 'cx']]},
   ];
   if (!J) vn.push({id:'shiben-vn', t:'Giấy chứng minh khả năng chi trả của bố mẹ', j:'所得証明書 / 預金残高証明書', d:'Giấy thu nhập do cơ quan nhà nước cấp, hoặc giấy số dư / sao kê ngân hàng.', q:1, nlab:'ít nhất 1'});
   const before = [
@@ -225,7 +236,7 @@ const FORMS = {
   taizai:{t:'Lịch trình', j:'滞在予定表', file:'forms/taizai.pdf', pages:[{img:'forms/taizai.jpg', w:595.2, h:842}], side:'jp', who:'Bạn điền', lang:'jp', cells:S => [cellsTaizai(S)]},
   hosho:{t:'Thư bảo lãnh', j:'身元保証書', file:'forms/hosho.pdf', pages:[{img:'forms/hosho.jpg', w:595.3, h:841.9}], side:'jp', who:'Bạn điền', lang:'jp', show:S => S.pay === 'me', cells:S => [cellsHosho(S)]},
   meibo:{t:'Danh sách người xin visa', j:'申請人名簿', file:'forms/meibo.pdf', pages:[{img:'forms/meibo.jpg', w:595.3, h:841.9}], side:'jp', who:'Bạn điền', lang:'jp', show:S => apps(S).length > 1, cells:S => [cellsMeibo(S)]},
-  shinsei:{t:'Tờ khai xin visa', j:'査証申請書', file:'forms/shinsei.pdf', pages:[{img:'forms/shinsei-1.jpg', w:595.3, h:841.9}, {img:'forms/shinsei-2.jpg', w:595.3, h:841.9}], side:'vn', who:'Bố mẹ điền ở Việt Nam', lang:'en', perPerson:true, acro:true,
+  shinsei:{t:'Tờ khai xin visa', j:'査証申請書', file:'forms/shinsei.pdf', pages:[{img:'forms/shinsei-1.jpg', w:595.3, h:841.9}, {img:'forms/shinsei-2.jpg', w:595.3, h:841.9}], side:'vn', who:'Người sang điền ở Việt Nam', lang:'en', perPerson:true, acro:true,
     cells:(S, p) => { const fs = visaFields(S, p); return [0, 1].map(pg => fs.filter(x => x.pg === pg).map(x => ({r:x.r, t:x.radio ? '✓' : x.t}))); }},
 };
 
@@ -280,7 +291,7 @@ const G = {
     {n:9, pg:0, at:[383,387], vi:'Số hộ chiếu', lab:'Passport No.', help:'Chép đúng từng chữ, từng số ở góc trên bên phải trang thông tin hộ chiếu.', v:(S, p) => latin(p.passNo), ex:'C1234567'},
     {n:10, pg:0, at:[58,405], vi:'Nơi cấp, ngày cấp', lab:'Place of issue · Date of issue', help:'Chép mục nơi cấp trên hộ chiếu, không dấu. Ngày theo ngày / tháng / năm.', v:(S, p) => [latin(p.passPlace), dmy(p.passIssue)].filter(Boolean).join(' · '), ex:'CUC QUAN LY XUAT NHAP CANH · 05/01/2024', cx:'Cách ghi nơi cấp bằng tiếng Anh: Cần xác nhận.'},
     {n:11, pg:0, at:[58,425], vi:'Cơ quan cấp, ngày hết hạn', lab:'Issuing authority · Date of expiry', help:'Cơ quan cấp ghi trên hộ chiếu. Ngày hết hạn ghi ngày / tháng / năm.', v:(S, p) => [latin(p.passAuth), dmy(p.passExp)].filter(Boolean).join(' · '), ex:'IMMIGRATION DEPARTMENT · 05/01/2034', cx:'Cách ghi cơ quan cấp bằng tiếng Anh: Cần xác nhận.'},
-    {n:12, pg:0, at:[58,464], vi:'Mục đích sang Nhật', lab:'Purpose of visit', help:'Viết ngắn bằng tiếng Anh, khớp với thư mời 招へい理由書. Ô Certificate of Eligibility No. để trống.', v:purposeEn, vn:purposeVi, ex:'VISITING MY DAUGHTER (CHILD CARE)', exvi:'Thăm con gái (giúp chăm cháu)'},
+    {n:12, pg:0, at:[58,464], vi:'Mục đích sang Nhật', lab:'Purpose of visit', help:'Viết ngắn bằng tiếng Anh, khớp với thư mời 招へい理由書. Ô Certificate of Eligibility No. để trống.', v:(S, p) => purposeEn(S, p), vn:(S, p) => purposeVi(S, p), ex:'VISITING MY DAUGHTER (CHILD CARE)', exvi:'Thăm con gái (giúp chăm cháu)'},
     {n:13, pg:0, at:[58,485], vi:'Số ngày ở, ngày đến', lab:'Intended length of stay · Date of arrival', help:'Số ngày từ ngày đến tới ngày về (tính cả hai ngày). Ngày đến ghi ngày / tháng / năm.', v:S => { const n = days(S.trip.arr, S.trip.dep); return n > 0 ? `${n} DAYS · ${dmy(S.trip.arr)}` : ''; }, ex:'80 DAYS · 20/02/2027'},
     {n:14, pg:0, at:[58,505], vi:'Sân bay, hãng bay', lab:'Port of entry · Name of airline', help:'Sân bay đến ở Nhật và tên hãng bay.', v:S => [S.trip.port, latin(S.trip.air)].filter(Boolean).join(' · '), ex:'NARITA · VIETNAM AIRLINES'},
     {n:15, pg:0, at:[88,545], vi:'Người sẽ ở cùng ở Nhật', lab:'Names and addresses of hotels or persons', help:'Tên, số điện thoại, địa chỉ của con ở Nhật. Con sẽ gửi sẵn dòng này.', v:S => [latin(S.inv.name), latin(S.inv.tel), latin(S.inv.addrEn)].filter(Boolean).join('\n'), ex:'NGUYEN VAN A · 090-1234-5678\n1-6-1 YOTSUYA, SHINJUKU-KU, TOKYO', cx:'Địa chỉ ghi chữ Latin hay tiếng Nhật: Cần xác nhận.'},
@@ -288,7 +299,7 @@ const G = {
     {n:17, pg:0, at:[58,616], vi:'Địa chỉ ở Việt Nam, điện thoại', lab:'Current residential address · Tel. · Mobile', help:'Địa chỉ không dấu. Điện thoại ghi cả mã nước +84.', v:(S, p) => [latin(p.addrVn), [latin(p.tel), latin(p.mobile)].filter(Boolean).join(' · ')].filter(Boolean).join('\n'), ex:'SO 12, PHO HUE, HAI BA TRUNG, HA NOI\n+84 912 345 678'},
     {n:18, pg:0, at:[58,706], vi:'Nghề nghiệp', lab:'Current profession or occupation', help:'Tiếng Anh. Nghỉ hưu thì phần nơi làm việc bên dưới để trống.', v:(S, p) => appJob(p, 3), vn:(S, p) => appJob(p, 1), ex:'RETIRED', exvi:'Nghỉ hưu'},
     {n:19, pg:1, at:[58,43], vi:'Nghề của vợ/chồng', lab:"Partner's profession", help:'Không bắt buộc. Ghi nghề của chồng/vợ.', v:(S, p) => { const o = apps(S).find(x => x.k !== p.k); return o ? appJob(o, 3) : ''; }, ex:'RETIRED'},
-    {n:20, pg:1, at:[58,76], vi:'Người bảo lãnh ở Nhật (con)', lab:'Guarantor or reference in Japan', help:'Tên, điện thoại, địa chỉ, ngày sinh, giới tính, quan hệ, nghề, quốc tịch và tư cách lưu trú của con ở Nhật.', v:S => [latin(S.inv.name) + (S.inv.tel ? ' · ' + latin(S.inv.tel) : ''), latin(S.inv.addrEn), dmy(S.inv.birth), guarEn(S), invJobEn(S), statusVisa(S)].filter(Boolean).join('\n'), ex:'NGUYEN VAN A · 090-1234-5678\n1-6-1 YOTSUYA, SHINJUKU-KU, TOKYO\n12/04/1993\nDAUGHTER\nCOMPANY EMPLOYEE\nVIET NAM / ENGINEER/HUMANITIES/INT\'L SERVICES', vn:S => [guarVi(S) ? 'Quan hệ: ' + guarVi(S) : '', invJobEn(S) ? 'Nghề: ' + ((find(INV_JOBS, S.inv.job) || [])[1] || '') : ''].filter(Boolean).join('. ')},
+    {n:20, pg:1, at:[58,76], vi:'Người bảo lãnh ở Nhật (con)', lab:'Guarantor or reference in Japan', help:'Tên, điện thoại, địa chỉ, ngày sinh, giới tính, quan hệ, nghề, quốc tịch và tư cách lưu trú của con ở Nhật.', v:(S, p) => [latin(S.inv.name) + (S.inv.tel ? ' · ' + latin(S.inv.tel) : ''), latin(S.inv.addrEn), dmy(S.inv.birth), guarEn(S, p), invJobEn(S), statusVisa(S)].filter(Boolean).join('\n'), ex:'NGUYEN VAN A · 090-1234-5678\n1-6-1 YOTSUYA, SHINJUKU-KU, TOKYO\n12/04/1993\nDAUGHTER\nCOMPANY EMPLOYEE\nVIET NAM / ENGINEER/HUMANITIES/INT\'L SERVICES', vn:(S, p) => [guarVi(S, p) ? 'Quan hệ: ' + guarVi(S, p) : '', invJobEn(S) ? 'Nghề: ' + ((find(INV_JOBS, S.inv.job) || [])[1] || '') : ''].filter(Boolean).join('. ')},
     {n:21, pg:1, at:[66,220], vi:'Người mời', lab:'Inviter in Japan', help:'Người mời và người bảo lãnh là một người: ghi SAME AS ABOVE, đúng như mẫu dặn.', v:() => 'SAME AS ABOVE', ex:'SAME AS ABOVE', exvi:'Giống như trên'},
     {n:22, pg:1, at:[66,381], vi:'6 câu hỏi về tiền án', lab:'Have you ever...?', help:'Chưa từng phạm tội, chưa bị trục xuất: đánh dấu No cả 6 dòng. Bị án treo cũng phải chọn Yes.', v:(S, p) => p.crime === 'no' ? 'No (cả 6 dòng)' : '', ex:'No (cả 6 dòng)'},
     {n:23, pg:1, at:[66,697], vi:'Ngày nộp, chữ ký', lab:'Date of application · Signature', help:'Ngày nộp ghi ngày / tháng / năm. Ký tay vào ô Signature of applicant.', v:S => dmy(S.apply), ex:'10/01/2027'},
@@ -297,7 +308,7 @@ const G = {
 
 window.HS_PROC = {
   id:'bo-me', key:'hoso-bome-v1', title:'Bố mẹ sang Nhật giúp chăm con', sub:'Visa thăm thân tối đa 90 ngày (短期滞在・親族訪問)', crumb:'Visa · Thăm thân',
-  blank, apps, checklist, FORMS, G, letter, letterAuto, LIM, fits, schedule, visaFields, purposeJp, purposeEn, purposeVi, relJp, relVi, guarEn, guarVi, latin, dmy, jpDate, viDate, days, parts, KAN,
+  blank, apps, checklist, guarJp, kankeiD, FORMS, G, letter, letterAuto, LIM, fits, schedule, visaFields, purposeJp, purposeEn, purposeVi, relJp, relVi, guarEn, guarVi, latin, dmy, jpDate, viDate, days, parts, KAN,
   APP_JOBS, INV_JOBS, STATUS, PORTS, REASONS, ORDER, whoVi, statusEn, invJobJp, invJobEn, SAMPLE,
   sources:[
     {t:'「一次有効の短期滞在」査証申請のための提出書類一覧表 (外務省, 2025年4月)', u:'https://www.mofa.go.jp/mofaj/files/000472950.pdf'},

@@ -1,6 +1,8 @@
 /* Service worker riêng của Bộ hồ sơ (phạm vi thư mục hoso/). Có mạng: lấy bản mới; mất mạng: dùng bản đã lưu. */
-const VERSION = 'hoso-v1';
-const CORE = ['./', './index.html', './bo-me.html', './hoso.css', './hoso.js', './bo-me.js', './vendor/pdf-lib.min.js',
+const VERSION = 'hoso-v2';
+const CORE = ['./', './index.html', './bo-me.html', './hoso.css', './core.js', './people.js', './lib.js', './app.js', './hoso.js', './bo-me.js', './vendor/pdf-lib.min.js', './vendor/jsQR.js',
+  './fonts/be-vietnam-pro-latin-400-normal.woff2', './fonts/be-vietnam-pro-latin-600-normal.woff2', './fonts/be-vietnam-pro-latin-700-normal.woff2',
+  './fonts/be-vietnam-pro-vietnamese-400-normal.woff2', './fonts/be-vietnam-pro-vietnamese-600-normal.woff2', './fonts/be-vietnam-pro-vietnamese-700-normal.woff2',
   './forms/shohei.pdf', './forms/taizai.pdf', './forms/hosho.pdf', './forms/meibo.pdf', './forms/shinsei.pdf',
   './forms/shohei.jpg', './forms/taizai.jpg', './forms/hosho.jpg', './forms/meibo.jpg', './forms/shinsei-1.jpg', './forms/shinsei-2.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting())); });

@@ -47,7 +47,7 @@ def groups_of(href):
     return [g for g, d in G.items() if any(P[k][0].split('?')[0] == base for _, ks in d[4] for k in ks)]
 
 # Hàng tab lớn trên cùng. Thêm phần lớn mới: thêm 1 dòng vào BIG.
-BIG = [('Hành chính', './', 'hanhchinh'), ('Bộ hồ sơ', 'hoso/', 'hoso')]
+BIG = [('Hành chính', './', 'hanhchinh'), ('Bộ hồ sơ', 'hoso/#lib', 'hoso'), ('Kế hoạch', 'hoso/#plan', 'plan')]
 def bigbar(cur='hanhchinh'):
     return '<nav class="bt no-print" aria-label="Phần lớn">' + ''.join(f'<a href="{h}"{" class=\"on\" aria-current=\"page\"" if k == cur else ""}>{E(n)}</a>' for n, h, k in BIG) + '</nav>'
 def tabbar():
@@ -104,5 +104,6 @@ s = s.replace('</header>', '</header>\n' + tabbar() + '\n', 1)
 s = re.sub(r'<body([^>]*)>', lambda m: m.group(0) if 'data-p=' in m.group(0) else f'<body{m.group(1)} data-p="nenmatsu" data-in="{" ".join(sorted(groups_of("nenmatsu.html"), key=lambda g: g != MAIN["nenmatsu"]))}">', s, count=1)
 s = re.sub(r'\?v=\d+', f'?v={V}', s)
 if 'assets/tabs.js' not in s: s = s.replace('<script src="assets/faq.js', f'<script src="assets/tabs.js?v={V}"></script>\n<script src="assets/faq.js', 1)
+if 'assets/theme.js' not in s: s = s.replace('<script src="assets/faq.js', f'<script src="assets/theme.js?v={V}"></script>\n<script src="assets/faq.js', 1)
 open('nenmatsu.html', 'w').write(s)
 print('ok', V)
