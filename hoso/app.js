@@ -20,32 +20,39 @@ async function tvLoad(){
   if (tvDone || !window.AITim || !window.AITim.thuVien) return; tvDone = true;
   try { const a = await window.AITim.thuVien(); if (Array.isArray(a)){ localStorage.setItem(TVK, JSON.stringify(a)); if (HV.unlocked && view() === 'lib') render(); } } catch(e){}
 }
+const ANK = 'bhs-an'; // tên hồ sơ đã xoá (ẩn); chưa có thì ẩn hết hồ sơ mẫu
+const anSet = () => { try { const a = JSON.parse(localStorage.getItem(ANK)); if (Array.isArray(a)) return new Set(a); } catch(e){} return new Set(HL.DOS.map(x => nm(x.n))); };
+let aiTmp = null; // kết quả AI tìm: chỉ xem, không lưu
+if (!localStorage.getItem('bhs-mig1')){ try { localStorage.setItem(AIK, JSON.stringify(aiRaw().filter(y => y && y.tu === 'gemini'))); } catch(e){} localStorage.setItem('bhs-mig1', '1'); }
 const ALL = () => {
-  const mine = aiRaw().map(HL.nhan).filter(Boolean).map(x => Object.assign(x, {mine:true})), have = new Set(HL.DOS.concat(mine).map(x => nm(x.n)));
-  return mine.concat(HL.DOS, tvRaw().map(o => HL.nhan(Object.assign({}, o, {ai:true}))).filter(x => x && !have.has(nm(x.n))));
+  const an = anSet(), tmp = aiTmp ? [Object.assign(aiTmp, {tmp:true})] : [];
+  const mine = tmp.concat(aiRaw().map(HL.nhan).filter(Boolean).map(x => Object.assign(x, {mine:true}))), have = new Set(HL.DOS.concat(mine).map(x => nm(x.n)));
+  return mine.concat(HL.DOS.filter(x => !an.has(nm(x.n))), tvRaw().map(o => HL.nhan(Object.assign({}, o, {ai:true}))).filter(x => x && !have.has(nm(x.n)) && !an.has(nm(x.n))));
 };
-const aiTag = y => `<span class="aitag${y.tu === 'gemini' ? ' gm' : ''}">${y.tu === 'gemini' ? 'Gemini' : 'AI tìm'}</span>`;
+const aiTag = y => `<span class="aitag${y.tu === 'gemini' ? ' gm' : ''}">${y.tu === 'gemini' ? 'Gemini' : y.tmp ? 'AI tìm · chưa lưu' : 'AI tìm'}</span>`;
 function vLib(){
   const DS = ALL(); if (ls >= DS.length) ls = 0;
   const q = nm(lq), L = DS.map((x, i) => [x, i]).filter(([x]) => (lc === 'Tất cả' || (lc === 'AI / Gemini' ? x.ai : x.cat === lc)) && (!q || nm(x.n + ' ' + x.jp + ' ' + x.cat).includes(q)));
   if (L.length && !L.some(([, i]) => i === ls)) ls = L[0][1];
   const x = DS[ls];
+  const nAn = HL.DOS.filter(y => anSet().has(nm(y.n))).length, unB = nAn ? `<p class="small" style="padding:8px 4px"><button class="linkb" data-act="unhide">Hiện lại ${nAn} hồ sơ mẫu đã xoá</button></p>` : '';
   const aiB = q && !L.length && window.AITim ? `<button class="li new" data-act="aitim"${aiBusy ? ' disabled' : ''}><b>${aiBusy ? 'Đang tìm trên mạng… khoảng 1 phút, đừng đóng trang' : `AI tìm thủ tục "${esc(lq.trim())}" trên mạng`}</b><span></span><small>${aiErr ? esc(aiErr) : 'Chỉ gửi tên thủ tục, không gửi thông tin người nhà.'}</small></button>` : '';
   return `<nav class="sub2" aria-label="Bộ hồ sơ"><a class="on" href="#lib">Các bộ hồ sơ</a><a href="#nha">Người nhà</a><a href="#dan">Dán từ Gemini</a></nav>
   <div class="libs"><div class="nl"><div class="hd"><b>Bạn muốn làm hồ sơ gì?</b></div>
     <input id="lq" class="lq" placeholder="Ví dụ: gia hạn visa, vĩnh trú, đón vợ sang" autocomplete="off" value="${esc(lq)}" aria-label="Tìm hồ sơ">
     <div class="chips2 lcat">${HL.CATS.concat(['AI / Gemini']).map(c => `<button data-c2="${esc(c)}" class="${c === lc ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
     <div>${L.map(([y, i]) => `<button class="li${i === ls ? ' on' : ''}" data-ls="${i}"><b>${esc(y.n)}${y.ai ? ' ' + aiTag(y) : ''}${y.ai && y.st ? ` <span class="aitag warn">${esc(y.st)}</span>` : ''}</b>${y.st && !y.ai ? `<span class="src">${esc(y.st)}</span>` : '<span></span>'}<small>${esc(y.jp)} · ${y.d.length} giấy</small></button>`).join('') || '<p class="small" style="padding:8px">Không thấy hồ sơ khớp.</p>'}
-    <button class="li new" data-ls="-1"><b>+ Tự tạo bộ hồ sơ khác${lq ? ` "${esc(lq)}"` : ''}</b><span></span><small>Chưa có hướng dẫn sẵn: bạn tự ghi bước và giấy tờ trong Kế hoạch</small></button>${aiB}</div></div>
-  <div class="grp">${savedMsg ? `<p class="${savedMsg === 'saved' ? 'ok2' : 'warn2'}" style="margin:0 0 10px">${savedMsg === 'saved' ? 'Đã lưu hồ sơ này. Hồ sơ bạn lưu nằm đầu danh sách, có nhãn Gemini.' : esc(savedMsg)}</p>` : ''}<div class="gh"><h2>${esc(x.n)}</h2>${x.ai ? aiTag(x) : ''}${x.st ? `<span class="${x.ai ? 'aitag warn' : 'src'}">${esc(x.st)}</span>` : ''}</div><p class="gsub">${esc(x.jp)} · ${esc(x.cat)}</p>
+    <button class="li new" data-ls="-1"><b>+ Tự tạo bộ hồ sơ khác${lq ? ` "${esc(lq)}"` : ''}</b><span></span><small>Chưa có hướng dẫn sẵn: bạn tự ghi bước và giấy tờ trong Kế hoạch</small></button>${aiB}${unB}</div></div>
+  ${!x ? '<div class="grp"><h2>Chưa có hồ sơ nào</h2><p class="small">Mở tab <a href="#dan">Dán từ Gemini</a>, chép mẫu gửi Gemini kèm video, rồi dán câu trả lời vào để lưu hồ sơ.</p></div></div>' : ''}
+${x ? `  <div class="grp">${savedMsg ? `<p class="${savedMsg === 'saved' ? 'ok2' : 'warn2'}" style="margin:0 0 10px">${savedMsg === 'saved' ? 'Đã lưu hồ sơ này. Hồ sơ bạn lưu nằm đầu danh sách, có nhãn Gemini.' : esc(savedMsg)}</p>` : ''}<div class="gh"><h2>${esc(x.n)}</h2>${x.ai ? aiTag(x) : ''}${x.st ? `<span class="${x.ai ? 'aitag warn' : 'src'}">${esc(x.st)}</span>` : ''}</div><p class="gsub">${esc(x.jp)} · ${esc(x.cat)}</p>
     <div class="kv3"><div><small>Nộp ở</small><b>${esc(x.noi)}</b></div><div><small>Thời gian</small><b>${esc(x.tg)}</b></div><div><small>Giấy tờ</small><b>${x.d.length} giấy</b></div></div>
     <h3>Các bước</h3><ol class="stps">${stepsHtml(x.b)}</ol>
     <h3>Giấy tờ cần có</h3>${docsHtml(x.d)}
     ${x.note ? `<p class="warn2" style="margin-top:12px">${esc(x.note)}</p>` : ''}
     ${x.meo && x.meo.length ? `<h3>Mẹo từ video <span class="small">(không chính thức)</span></h3><ul class="meo">${x.meo.map(m => `<li>${m.u ? `<a href="${esc(m.u)}" target="_blank" rel="noopener noreferrer">V${m.v} · ${Math.floor(m.s / 60)}:${String(m.s % 60).padStart(2, '0')}</a>` : `<span class="t">V${m.v} · ${Math.floor(m.s / 60)}:${String(m.s % 60).padStart(2, '0')}</span>`} ${esc(m.m)}${m.khac ? `<br><b class="kh">Trang chính thức: ${esc(m.khac)}. Làm theo trang chính thức.</b>` : ''}</li>`).join('')}</ul>` : ''}
     ${x.src.length ? `<p class="src2">Nguồn: ${x.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.t)}</a>`).join(' · ')}</p>` : ''}
-    ${x.ai ? `<p class="small">${x.tu === 'gemini' ? 'Gemini viết từ video' : 'AI tìm'} ngày ${esc(x.ngay || '?')}${x.mine ? '' : ' · thư viện chung'}. Bấm vào nguồn để đối chiếu trước khi nộp.</p>` : ''}
-    <div class="dl">${x.go ? `<a class="btn pri" href="${x.go}">${x.kind === 'visit' ? 'Bắt đầu hồ sơ này' : 'Xem hướng dẫn chi tiết'}</a>` : `<button class="btn pri" data-plan="${ls}">Bắt đầu hồ sơ này</button>`}<button class="btn" data-plan="${ls}">Thêm vào Kế hoạch</button>${x.kind === 'visit' || x.ai ? '<a class="btn" href="#nha">Chọn người nhà để điền</a>' : ''}${x.mine ? '<button class="btn" data-act="aidel">Xoá hồ sơ này khỏi máy</button>' : ''}</div></div></div>`;
+    ${x.ai ? `<p class="small">${x.tu === 'gemini' ? 'Gemini viết từ video' : 'AI tìm'} ngày ${esc(x.ngay || '?')}${x.mine ? '' : x.tmp ? ' · chỉ để xem, không lưu. Muốn lưu thì dùng Dán từ Gemini' : ' · thư viện chung'}. Bấm vào nguồn để đối chiếu trước khi nộp.</p>` : ''}
+    <div class="dl">${x.go ? `<a class="btn pri" href="${x.go}">${x.kind === 'visit' ? 'Bắt đầu hồ sơ này' : 'Xem hướng dẫn chi tiết'}</a>` : `<button class="btn pri" data-plan="${ls}">Bắt đầu hồ sơ này</button>`}<button class="btn" data-plan="${ls}">Thêm vào Kế hoạch</button>${x.kind === 'visit' || x.ai ? '<a class="btn" href="#nha">Chọn người nhà để điền</a>' : ''}<button class="btn" data-act="aidel">${x.tmp ? 'Bỏ kết quả này' : 'Xoá hồ sơ này'}</button></div></div></div>` : ''}`;
 }
 const T = (t, c = [], o = {}) => ({t, d:o.d || '', g:o.g || '', ok:!!o.ok, open:!!o.o, c});
 function addPlanFrom(i){
@@ -241,7 +248,7 @@ function stepsHtml(b){
 }
 // giấy tờ chia theo bên chuẩn bị (người ở Nhật / người ở Việt Nam) nếu hồ sơ có ghi
 function docsHtml(d){
-  const one = ([a, s, n]) => `<div><span>${esc(a)}${n ? `<small class="dn">${esc(n)}</small>` : ''}</span>${s ? `<span class="tg3${String(s).startsWith('Web') ? ' w' : ''}">${esc(s)}</span>` : ''}</div>`;
+  const one = ([a, s, n, , lk, vb]) => `<div><span>${esc(a)}${n ? `<small class="dn">${esc(n)}</small>` : ''}${lk ? `<a class="dlk" href="${esc(lk)}" target="_blank" rel="noopener noreferrer">Mẫu, hướng dẫn ↗</a>` : ''}${vb ? `<details class="vb"><summary>Văn bản mẫu</summary><pre>${esc(vb)}</pre><button class="btn sm" data-cpvb>Chép văn bản</button></details>` : ''}</span>${s ? `<span class="tg3${String(s).startsWith('Web') ? ' w' : ''}">${esc(s)}</span>` : ''}</div>`;
   if (!d.some(x => x[3])) return `<div class="dlist">${docsSorted(d).map(one).join('')}</div>`;
   return [['Nhật', 'Bên Nhật chuẩn bị', 'người mời, người bảo lãnh đang ở Nhật', 'jp'], ['Việt Nam', 'Bên Việt Nam chuẩn bị', 'người được mời ở Việt Nam', 'vn'], ['Cả hai', 'Cả hai bên', '', 'ca'], ['', 'Khác', 'chưa rõ bên nào chuẩn bị', '']]
     .map(([k, t, sub, c]) => { const g = docsSorted(d.filter(x => (x[3] || '') === k)); return g.length ? `<h4 class="bh"><span class="ben ${c}">${t}</span> ${g.length} giấy${sub ? ` <small>· ${sub}</small>` : ''}</h4><div class="dlist">${g.map(one).join('')}</div>` : ''; }).join('');
@@ -302,6 +309,7 @@ app.addEventListener('keydown', e => {
 });
 app.addEventListener('focusout', e => { if (e.target.id === 'pnh') render(); });
 app.addEventListener('click', async e => {
+  const cp = e.target.closest('[data-cpvb]'); if (cp){ const t = cp.previousElementSibling.textContent; try { await navigator.clipboard.writeText(t); cp.textContent = 'Đã chép'; } catch(err){ getSelection().selectAllChildren(cp.previousElementSibling); cp.textContent = 'Bấm Cmd/Ctrl+C để chép'; } return; }
   const t = e.target, v = view();
   const a = t.closest('[data-act]'), act = a && a.dataset.act;
   if (act === 'lock'){ HV.lock(); return; }
@@ -321,10 +329,17 @@ app.addEventListener('click', async e => {
   if (v === 'lib'){
     if (act === 'aitim' && window.AITim && !aiBusy){ const q0 = lq.trim(); aiBusy = true; aiErr = ''; render();
       try { const o = HL.nhan(Object.assign({}, await window.AITim.tim(q0), {ai:true})); if (!o) throw new Error('Kết quả AI không đúng định dạng, thử lại sau.');
-        const a = aiRaw().filter(y => nm(y.n) !== nm(o.n)); a.unshift(o); localStorage.setItem(AIK, JSON.stringify(a)); lq = ''; lc = 'Tất cả'; ls = 0; }
+        aiTmp = o; lq = ''; lc = 'Tất cả'; ls = 0; }
       catch(err){ aiErr = (err && err.message) || 'Không tìm được, thử lại sau.'; }
       aiBusy = false; render(); return; }
-    if (act === 'aidel'){ const x = ALL()[ls]; if (x && x.ai && confirm('Xoá hồ sơ "' + x.n + '"?')){ localStorage.setItem(AIK, JSON.stringify(aiRaw().filter(y => nm(y.n) !== nm(x.n)))); ls = 0; render(); } return; }
+    if (act === 'aidel'){ const x = ALL()[ls]; if (!x) return;
+      if (x.tmp){ aiTmp = null; ls = 0; render(); return; }
+      if (!confirm('Xoá hồ sơ "' + x.n + '"?')) return;
+      if (x.mine) localStorage.setItem(AIK, JSON.stringify(aiRaw().filter(y => nm(y.n) !== nm(x.n))));
+      else { const an = anSet(); an.add(nm(x.n)); localStorage.setItem(ANK, JSON.stringify([...an])); }
+      if (x.ai && window.AITim && window.AITim.nguoiDung()) try { await window.AITim.xoa(x.n); } catch(err){}
+      ls = 0; savedMsg = ''; render(); return; }
+    if (act === 'unhide'){ localStorage.setItem(ANK, '[]'); render(); return; }
     const c = t.closest('[data-c2]'); if (c){ savedMsg = ''; lc = c.dataset.c2; render(); return; }
     const l = t.closest('[data-ls]'); if (l){ savedMsg = ''; const i = +l.dataset.ls; if (i < 0){ const id = Date.now(); D().plan.unshift({id, t:lq.trim() || 'Bộ hồ sơ mới', k:'free', items:[T('Bước 1', [T('Giấy tờ cần có')], {o:1})]}); HV.save(); cur = id; location.hash = '#plan'; return; } ls = i; render(); return; }
     const pl = t.closest('[data-plan]'); if (pl){ addPlanFrom(+pl.dataset.plan); return; }

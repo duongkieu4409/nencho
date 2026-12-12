@@ -76,9 +76,9 @@ window.HL.nhan = function(o){
     const top = []; b.forEach((v, i) => { if (/^\s*↳/.test(v) && top.length) top[top.length - 1].t += ' ' + v; else top.push({i, t:v}); });
     for (const x of top){ const g = HL.doanBen(x.t); if (g) b[x.i] = '[' + g + '] ' + b[x.i]; }
   }
-  const d = (Array.isArray(o.d) ? o.d : []).map(v => { let a = Array.isArray(v) ? [S(v[0]), S(v[1], 120), S(v[2]), S(v[3], 10)] : [S(v), '', '', ''];
+  const d = (Array.isArray(o.d) ? o.d : []).map(v => { let a = Array.isArray(v) ? [S(v[0]), S(v[1], 120), S(v[2]), S(v[3], 10), /^https?:\/\//.test(S(v[4])) ? S(v[4], 500) : '', S(v[5], 3000)] : [S(v), '', '', '', '', ''];
     if (/^nơi khác$/i.test(a[1])) a[1] = '';
-    if (!a[2] && a[0].includes(' — ')){ const i = a[0].indexOf(' — '); a = [a[0].slice(0, i), a[1], a[0].slice(i + 3), a[3] || '']; }
+    if (!a[2] && a[0].includes(' — ')){ const i = a[0].indexOf(' — '); a = [a[0].slice(0, i), a[1], a[0].slice(i + 3), a[3] || '', a[4] || '', a[5] || '']; }
     if (o.ai && !a[3]) a[3] = HL.doanBen(a.join(' ')); return a; }).filter(v => v[0]).slice(0, 40);
   const src = (Array.isArray(o.nguon) ? o.nguon : Array.isArray(o.src) ? o.src : []).map(v => v && ({t:S(v.t, 120) || 'Nguồn', u:url(v.u)})).filter(v => v && v.u).slice(0, 10);
   return {n, jp:S(o.jp, 120), cat:S(o.cat, 40) || 'Khác', noi:S(o.noi) || 'Kiểm tra lại với nơi nộp', tg:S(o.tg) || 'Kiểm tra lại với nơi nộp', st:S(o.st, 30), note, meo, tu:S(o.tu, 10),

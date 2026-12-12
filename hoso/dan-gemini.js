@@ -16,7 +16,7 @@ const MAU = `Hãy xem video / đọc tài liệu tôi gửi về một thủ t�
     { "ben": "Nhật | Việt Nam | Cả hai", "buoc": "tên bước ngắn", "chi_tiet": ["làm gì, ở đâu", "mang gì", "mất bao lâu, tốn bao nhiêu"] }
   ],
   "giay_to": [
-    { "ben": "Nhật | Việt Nam", "ten": "tên giấy tờ ngắn, ví dụ 住民票", "lay_o": "nơi lấy cụ thể, ví dụ 区役所, Công ty, Ngân hàng, Web điền, Tự chuẩn bị, UBND xã", "ghi_chu": "cách xin, cách điền, bản gốc hay bản sao, có cần dịch" }
+    { "ben": "Nhật | Việt Nam", "ten": "tên giấy tờ ngắn, ví dụ 住民票", "lay_o": "nơi lấy cụ thể, ví dụ 区役所, Công ty, Ngân hàng, Web điền, Tự chuẩn bị, UBND xã", "ghi_chu": "cách xin, cách điền, bản gốc hay bản sao, có cần dịch", "link": "link chính thức để tải mẫu hoặc xem hướng dẫn giấy này", "van_ban": "nội dung mẫu nếu là giấy phải tự viết, không thì để trống" }
   ],
   "luu_y": "1-2 câu về điều quan trọng nhất hoặc hay bị sai",
   "meo": [
@@ -33,8 +33,10 @@ Quy tắc:
 - "ben" cho biết ai làm: "Nhật" = người đang ở Nhật (người mời, người bảo lãnh) làm; "Việt Nam" = người ở Việt Nam (người được mời) làm; "Cả hai" nếu cả hai cùng làm. Ghi cho MỌI bước và MỌI giấy tờ.
 - "cac_buoc" theo đúng thứ tự trong video, đủ hết các bước, mỗi bước có chi tiết cụ thể.
 - "giay_to" liệt kê ĐỦ giấy tờ của mọi bên (ví dụ người mời và người được mời). Tên để ngắn, cách xin và cách điền ghi vào "ghi_chu".
+- "link": hãy TỰ TÌM TRÊN MẠNG link chính thức để tải mẫu hoặc xem hướng dẫn của từng giấy tờ (trang mofa.go.jp, moj.go.jp, isa.go.jp, trang 区役所/市役所, vn.emb-japan.go.jp, trang đại lý nhận hồ sơ...). Chỉ ghi link bạn chắc chắn có thật và đúng giấy đó; không tìm được thì để "".
+- "van_ban": với giấy phải tự viết (招へい理由書, 滞在予定表, thư giải trình, thư mời...), viết sẵn bản mẫu đầy đủ bằng đúng ngôn ngữ phải nộp (thường là tiếng Nhật), theo trường hợp trong video. Chỗ người dùng phải tự điền ghi 〇〇 hoặc [họ tên], [ngày]. Xuống dòng như văn bản thật. Giấy xin ở cơ quan (住民票, 課税証明書...) thì để "".
 - "phut" là phút:giây trong video nơi nói mẹo đó.
-- "nguon" chỉ ghi link trang chính thức (go.jp, lg.jp, đại sứ quán) mà video hoặc tài liệu nhắc tới; không có thì để [].
+- "nguon" chỉ ghi link trang chính thức (có thể tự tìm thêm trên mạng) (go.jp, lg.jp, đại sứ quán) mà video hoặc tài liệu nhắc tới; không có thì để [].
 - Điều gì video không nói thì để "" hoặc [], không tự đoán con số, lệ phí, thời hạn.
 - Nếu tên người dùng gọi không phải tên chính thức (ví dụ "visa chăm cháu"), câu đầu của "luu_y" nói rõ ở Nhật gọi là gì.`;
 
@@ -66,7 +68,7 @@ function doc(text){
   }
   if (!b.length) thieu.push('cac_buoc');
   const d = (Array.isArray(o.giay_to) ? o.giay_to : []).slice(0, 40).map(x => typeof x === 'string' ? [S(x, 120), 'Kiểm tra lại', ''] :
-    [S(x && x.ten, 120), /^nơi khác$/i.test(S(x && x.lay_o)) ? '' : S(x && x.lay_o, 40), S(x && x.ghi_chu, 250), ben(x && x.ben)]).filter(x => x[0]);
+    [S(x && x.ten, 120), /^nơi khác$/i.test(S(x && x.lay_o)) ? '' : S(x && x.lay_o, 40), S(x && x.ghi_chu, 250), ben(x && x.ben), url(x && x.link), typeof (x && x.van_ban) === 'string' ? x.van_ban.replace(/\r/g, '').trim().slice(0, 3000) : '']).filter(x => x[0]);
   if (!d.length) thieu.push('giay_to');
   if (thieu.length) throw new Error('Câu trả lời thiếu mục: ' + thieu.join(', ') + '. Nhờ Gemini điền đủ rồi dán lại.');
   const vid = url(o.video);

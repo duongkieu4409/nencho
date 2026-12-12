@@ -458,3 +458,6 @@ body[data-t="1"] .card{border:1px solid var(--line)}
 
 .ben{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;vertical-align:1px;background:var(--card2);color:var(--ink2)}.ben.jp{background:rgba(255,120,120,.15);color:#FF9B9B}.ben.vn{background:rgba(255,210,90,.15);color:#FFD46A}.ben.ca{background:rgba(138,180,248,.16);color:#8AB4F8}
 .bh{margin:14px 0 0;font-size:14px;font-weight:600}.bh small{font-weight:400;color:var(--ink3)}
+
+.dlk{display:inline-block;margin-top:4px;font-size:12.5px;color:#8AB4F8;text-decoration:none}.dlk:hover{text-decoration:underline}
+.vb{margin-top:6px;font-size:12.5px}.vb summary{cursor:pointer;color:var(--ink2);font-weight:600}.vb pre{white-space:pre-wrap;font:12.5px/1.6 inherit;background:var(--bg,#0b0b0d);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;max-height:260px;overflow:auto}.btn.sm{padding:5px 10px;font-size:12px}

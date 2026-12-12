@@ -20,9 +20,9 @@
       return j.u;
     },
     dangXuat() { localStorage.removeItem(K); localStorage.removeItem(KU); },
-    // thư viện chung: hồ sơ máy chủ tự tìm mỗi ngày và hồ sơ người dùng dán từ Gemini
+    // thư viện chung: hồ sơ người dùng dán từ Gemini
     async thuVien() {
-      const r = await fetch(API + '/thu-vien').catch(() => null);
+      const r = await fetch(API + '/thu-vien?t=' + Date.now(), {cache:'no-store'}).catch(() => null);
       if (!r || !r.ok) throw new Error('Chưa tải được thư viện chung.');
       return r.json();
     },
@@ -30,6 +30,11 @@
       const t = localStorage.getItem(K);
       if (!t) throw new Error('Chưa đăng nhập, hồ sơ chỉ lưu trên máy này.');
       return call('/them', { dos }, t);
+    },
+    async xoa(n) {
+      const t = localStorage.getItem(K);
+      if (!t) return;
+      return call('/xoa', { n }, t);
     },
     async tim(q) {
       const t = localStorage.getItem(K);
