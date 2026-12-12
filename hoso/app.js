@@ -52,7 +52,7 @@ ${x ? `  <div class="grp">${savedMsg ? `<p class="${savedMsg === 'saved' ? 'ok2'
     ${x.meo && x.meo.length ? `<h3>Mẹo từ video <span class="small">(không chính thức)</span></h3><ul class="meo">${x.meo.map(m => `<li>${m.u ? `<a href="${esc(m.u)}" target="_blank" rel="noopener noreferrer">V${m.v} · ${Math.floor(m.s / 60)}:${String(m.s % 60).padStart(2, '0')}</a>` : `<span class="t">V${m.v} · ${Math.floor(m.s / 60)}:${String(m.s % 60).padStart(2, '0')}</span>`} ${esc(m.m)}${m.khac ? `<br><b class="kh">Trang chính thức: ${esc(m.khac)}. Làm theo trang chính thức.</b>` : ''}</li>`).join('')}</ul>` : ''}
     ${x.src.length ? `<p class="src2">Nguồn: ${x.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.t)}</a>`).join(' · ')}</p>` : ''}
     ${x.ai ? `<p class="small">${x.tu === 'gemini' ? 'Gemini viết từ video' : 'AI tìm'} ngày ${esc(x.ngay || '?')}${x.mine ? '' : x.tmp ? ' · chỉ để xem, không lưu. Muốn lưu thì dùng Dán từ Gemini' : ' · thư viện chung'}. Bấm vào nguồn để đối chiếu trước khi nộp.</p>` : ''}
-    <div class="dl">${x.go ? `<a class="btn pri" href="${x.go}">${x.kind === 'visit' ? 'Bắt đầu hồ sơ này' : 'Xem hướng dẫn chi tiết'}</a>` : `<button class="btn pri" data-plan="${ls}">Bắt đầu hồ sơ này</button>`}<button class="btn" data-plan="${ls}">Thêm vào Kế hoạch</button>${x.kind === 'visit' || x.ai ? '<a class="btn" href="#nha">Chọn người nhà để điền</a>' : ''}<button class="btn" data-act="aidel">${x.tmp ? 'Bỏ kết quả này' : 'Xoá hồ sơ này'}</button></div></div></div>` : ''}`;
+    <div class="dl">${x.ai && !x.tmp ? `<a class="btn pri" href="#lam?n=${encodeURIComponent(x.n)}">Bắt đầu hồ sơ này</a>` : x.go ? `<a class="btn pri" href="${x.go}">${x.kind === 'visit' ? 'Bắt đầu hồ sơ này' : 'Xem hướng dẫn chi tiết'}</a>` : `<button class="btn pri" data-plan="${ls}">Bắt đầu hồ sơ này</button>`}<button class="btn" data-plan="${ls}">Thêm vào Kế hoạch</button>${x.kind === 'visit' ? '<a class="btn" href="#nha">Chọn người nhà để điền</a>' : ''}<button class="btn" data-act="aidel">${x.tmp ? 'Bỏ kết quả này' : 'Xoá hồ sơ này'}</button></div></div></div>` : ''}`;
 }
 const T = (t, c = [], o = {}) => ({t, d:o.d || '', g:o.g || '', ok:!!o.ok, open:!!o.o, c});
 function addPlanFrom(i){
@@ -224,10 +224,11 @@ function djRead(){
   catch(e){ djErr = e.message; }
   render();
 }
+const lamX = () => { const n = decodeURIComponent((location.hash.split('?n=')[1] || '')); return n ? ALL().find(y => y.n === n) : null; };
 function render(){
   if (!HV.unlocked) return;
   const v = view(); HV.header(v === 'plan' ? 'plan' : 'hoso');
-  app.innerHTML = v === 'nha' ? vPeople() : v === 'plan' ? vPlan() : v === 'bm' ? vSec() : v === 'dan' ? vDan() : vLib();
+  app.innerHTML = v === 'nha' ? vPeople() : v === 'plan' ? vPlan() : v === 'bm' ? vSec() : v === 'dan' ? vDan() : v === 'lam' && lamX() ? HLam.view(lamX(), D, P) : vLib();
   if (v === 'lib') tvLoad();
   if (v === 'nha'){ const z = $('#qa'); if (z && per().v && HP.qsOf(per())[curI][0] === 'zip') zipHint(z.value); }
 }
@@ -268,6 +269,7 @@ app.addEventListener('compositionend', e => { if (e.target.id === 'lq'){ lqComp 
 app.addEventListener('focusout', e => { if (e.target.id === 'lq' && !lqComp){ clearTimeout(lqT); lq = e.target.value; } });
 app.addEventListener('input', e => {
   const t = e.target;
+  if (view() === 'lam' && lamX() && HLam.input(e, lamX(), D, P)) return;
   if (t.id === 'lq'){ lq = t.value; aiErr = '';
     // bộ gõ tiếng Việt (Telex, VNI) đang ghép dấu thì không vẽ lại, chờ gõ xong mới lọc
     clearTimeout(lqT); if (e.isComposing || lqComp) return;
@@ -283,6 +285,7 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', async e => {
   const t = e.target;
+  if (view() === 'lam' && t.dataset && t.dataset.tk){ render(); return; }
   if (t.type === 'checkbox' && view() === 'plan'){ const p = t.dataset.c ?? t.closest('.node')?.dataset.p; if (p == null) return; at(p).ok = t.checked; HV.save(); render(); return; }
   if (t.dataset.set){ HV.SET[t.dataset.set] = t.type === 'checkbox' ? t.checked : +t.value; HV.saveSet(); HV.resetIdle(); HV.banner(); return; }
   if (t.dataset.imp != null && t.files[0]){ const pw = prompt('Mật khẩu của file sao lưu:'); if (!pw) return; try { await HV.importFile(t.files[0], pw); render(); } catch(err){ alert('Không mở được: sai mật khẩu hoặc file hỏng.'); } return; }
@@ -311,6 +314,7 @@ app.addEventListener('focusout', e => { if (e.target.id === 'pnh') render(); });
 app.addEventListener('click', async e => {
   const cp = e.target.closest('[data-cpvb]'); if (cp){ const t = cp.previousElementSibling.textContent; try { await navigator.clipboard.writeText(t); cp.textContent = 'Đã chép'; } catch(err){ getSelection().selectAllChildren(cp.previousElementSibling); cp.textContent = 'Bấm Cmd/Ctrl+C để chép'; } return; }
   const t = e.target, v = view();
+  if (v === 'lam' && lamX() && await HLam.click(e, lamX(), D, P, render)) return;
   const a = t.closest('[data-act]'), act = a && a.dataset.act;
   if (act === 'lock'){ HV.lock(); return; }
   if (act === 'wipe'){ if (confirm('Xoá toàn bộ thông tin người nhà và kế hoạch trên máy này? Không lấy lại được.') && confirm('Xác nhận lần nữa: xoá hết?')) HV.wipe(); return; }

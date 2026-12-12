@@ -31,6 +31,12 @@
       if (!t) throw new Error('Chưa đăng nhập, hồ sơ chỉ lưu trên máy này.');
       return call('/them', { dos }, t);
     },
+    // tải mẫu giấy tờ từ trang chính thức qua máy chủ (trình duyệt không tải thẳng được vì chặn CORS)
+    async taiMau(u) {
+      const r = await fetch(API + '/tai?u=' + encodeURIComponent(u)).catch(() => null);
+      if (!r || !r.ok) return null;
+      return { type: r.headers.get('content-type') || '', url: r.headers.get('x-url') || u, buf: new Uint8Array(await r.arrayBuffer()) };
+    },
     async xoa(n) {
       const t = localStorage.getItem(K);
       if (!t) return;

@@ -16,7 +16,11 @@ const MAU = `Hãy xem video / đọc tài liệu tôi gửi về một thủ t�
     { "ben": "Nhật | Việt Nam | Cả hai", "buoc": "tên bước ngắn", "chi_tiet": ["làm gì, ở đâu", "mang gì", "mất bao lâu, tốn bao nhiêu"] }
   ],
   "giay_to": [
-    { "ben": "Nhật | Việt Nam", "ten": "tên giấy tờ ngắn, ví dụ 住民票", "lay_o": "nơi lấy cụ thể, ví dụ 区役所, Công ty, Ngân hàng, Web điền, Tự chuẩn bị, UBND xã", "ghi_chu": "cách xin, cách điền, bản gốc hay bản sao, có cần dịch", "link": "link chính thức để tải mẫu hoặc xem hướng dẫn giấy này", "van_ban": "nội dung mẫu nếu là giấy phải tự viết, không thì để trống" }
+    { "ben": "Nhật | Việt Nam", "ten": "tên giấy tờ ngắn, ví dụ 住民票", "lay_o": "nơi lấy cụ thể, ví dụ 区役所, Công ty, Ngân hàng, Web điền, Tự chuẩn bị, UBND xã", "ghi_chu": "cách xin, cách điền, bản gốc hay bản sao, có cần dịch", "link": "link tải mẫu (ưu tiên file PDF/Excel/Word) hoặc trang hướng dẫn chính thức", "van_ban": "nội dung mẫu nếu là giấy phải tự viết, không thì để trống",
+      "cach_dien": [ { "o": "tên ô trên tờ (giữ tiếng Nhật)", "ghi": "ghi gì vào ô này, bằng tiếng gì", "khoa": "khoá trong thong_tin nếu ô này lấy từ đó, không thì để trống" } ] }
+  ],
+  "thong_tin": [
+    { "khoa": "moi_ten", "nhan": "Họ tên người mời", "ben": "Nhật", "vi_du": "NGUYEN VAN A" }
   ],
   "luu_y": "1-2 câu về điều quan trọng nhất hoặc hay bị sai",
   "meo": [
@@ -34,7 +38,14 @@ Quy tắc:
 - "cac_buoc" theo đúng thứ tự trong video, đủ hết các bước, mỗi bước có chi tiết cụ thể.
 - "giay_to" liệt kê ĐỦ giấy tờ của mọi bên (ví dụ người mời và người được mời). Tên để ngắn, cách xin và cách điền ghi vào "ghi_chu".
 - "link": hãy TỰ TÌM TRÊN MẠNG link chính thức để tải mẫu hoặc xem hướng dẫn của từng giấy tờ (trang mofa.go.jp, moj.go.jp, isa.go.jp, trang 区役所/市役所, vn.emb-japan.go.jp, trang đại lý nhận hồ sơ...). Chỉ ghi link bạn chắc chắn có thật và đúng giấy đó; không tìm được thì để "".
-- "van_ban": với giấy phải tự viết (招へい理由書, 滞在予定表, thư giải trình, thư mời...), viết sẵn bản mẫu đầy đủ bằng đúng ngôn ngữ phải nộp (thường là tiếng Nhật), theo trường hợp trong video. Chỗ người dùng phải tự điền ghi 〇〇 hoặc [họ tên], [ngày]. Xuống dòng như văn bản thật. Giấy xin ở cơ quan (住民票, 課税証明書...) thì để "".
+- "van_ban": với giấy phải tự viết (招へい理由書, 滞在予定表, thư giải trình, thư mời...), viết sẵn bản mẫu đầy đủ bằng đúng ngôn ngữ phải nộp (thường là tiếng Nhật), theo trường hợp trong video. Chỗ người dùng phải tự điền viết {khoa} theo quy tắc "thong_tin" bên dưới; chỗ không có khoá thì ghi 〇〇. Xuống dòng như văn bản thật. Giấy xin ở cơ quan (住民票, 課税証明書...) thì để "".
+- "thong_tin": liệt kê MỌI thông tin cá nhân người dùng phải điền vào các tờ (họ tên, ngày sinh, địa chỉ, số hộ chiếu, ngày đến, ngày về...), mỗi thông tin một lần. Dùng đúng các khoá chuẩn sau nếu hợp, web sẽ tự điền từ dữ liệu người dùng đã lưu:
+  người ở Nhật (người mời, người bảo lãnh, người làm thủ tục): moi_ten, moi_gioi_tinh, moi_ngay_sinh, moi_ma_buu_dien, moi_dia_chi_nhat, moi_dia_chi_latin, moi_dien_thoai, moi_tu_cach, moi_nghe, moi_cong_ty
+  người ở Việt Nam (người được mời): duoc_ten, duoc_gioi_tinh, duoc_ngay_sinh, duoc_noi_sinh, duoc_quan_he, duoc_nghe, duoc_ho_chieu, duoc_han_ho_chieu, duoc_dia_chi, duoc_dien_thoai
+  chuyến đi: ngay_den, ngay_ve, so_ngay, muc_dich, noi_o
+  Thông tin khác thì tự đặt khoá chữ thường không dấu, nối bằng dấu gạch dưới.
+- "cach_dien": với MỖI tờ phải điền, liệt kê từng ô theo thứ tự trên tờ: tên ô, ghi gì, ví dụ. Ô nào lấy từ "thong_tin" thì ghi "khoa" tương ứng.
+- Trong "van_ban", chỗ cần điền viết {khoa} theo khoá trong "thong_tin" (ví dụ {moi_ten}, {duoc_ten}, {ngay_den}), để web tự điền.
 - "phut" là phút:giây trong video nơi nói mẹo đó.
 - "nguon" chỉ ghi link trang chính thức (có thể tự tìm thêm trên mạng) (go.jp, lg.jp, đại sứ quán) mà video hoặc tài liệu nhắc tới; không có thì để [].
 - Điều gì video không nói thì để "" hoặc [], không tự đoán con số, lệ phí, thời hạn.
@@ -43,6 +54,7 @@ Quy tắc:
 const S = (v, n = 300) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : (typeof v === 'number' ? String(v) : '');
 const url = u => { try { const x = new URL(String(u).trim()); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch(e){ return ''; } };
 const ben = v => { const s = String(v || '').toLowerCase(); return /cả|ca hai|both/.test(s) ? 'Cả hai' : /việt|viet|vn/.test(s) ? 'Việt Nam' : /nhật|nhat|jp/.test(s) ? 'Nhật' : ''; };
+const khoa = v => String(v || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 40);
 const sec = p => { const m = /(?:(\d+):)?(\d+):(\d{1,2})|(\d+)/.exec(String(p || '')); if (!m) return 0; return m[4] ? +m[4] : (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3]; };
 
 /* Lấy khối JSON trong câu trả lời: bỏ ```json, dấu nháy cong, dấu phẩy thừa. */
@@ -68,7 +80,8 @@ function doc(text){
   }
   if (!b.length) thieu.push('cac_buoc');
   const d = (Array.isArray(o.giay_to) ? o.giay_to : []).slice(0, 40).map(x => typeof x === 'string' ? [S(x, 120), 'Kiểm tra lại', ''] :
-    [S(x && x.ten, 120), /^nơi khác$/i.test(S(x && x.lay_o)) ? '' : S(x && x.lay_o, 40), S(x && x.ghi_chu, 250), ben(x && x.ben), url(x && x.link), typeof (x && x.van_ban) === 'string' ? x.van_ban.replace(/\r/g, '').trim().slice(0, 3000) : '']).filter(x => x[0]);
+    [S(x && x.ten, 120), /^nơi khác$/i.test(S(x && x.lay_o)) ? '' : S(x && x.lay_o, 40), S(x && x.ghi_chu, 250), ben(x && x.ben), url(x && x.link), typeof (x && x.van_ban) === 'string' ? x.van_ban.replace(/\r/g, '').trim().slice(0, 3000) : '',
+    (Array.isArray(x && x.cach_dien) ? x.cach_dien : []).slice(0, 40).map(c => c && [S(c.o, 80), S(c.ghi, 250), khoa(c.khoa)]).filter(c => c && c[0])]).filter(x => x[0]);
   if (!d.length) thieu.push('giay_to');
   if (thieu.length) throw new Error('Câu trả lời thiếu mục: ' + thieu.join(', ') + '. Nhờ Gemini điền đủ rồi dán lại.');
   const vid = url(o.video);
@@ -80,7 +93,8 @@ function doc(text){
   if (vid) nguon.push({t:'Video đã gửi cho Gemini (không chính thức)', u:vid});
   const ngay = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   return {n, jp:S(o.ten_nhat, 120), cat:window.HL && HL.nhom ? HL.nhom(S(o.nhom, 40), S(o.ten) + ' ' + S(o.ten_nhat)) : (CATS.includes(o.nhom) ? o.nhom : 'Visa, lưu trú'), noi:S(o.noi_nop) || 'Kiểm tra lại với nơi nộp', tg:S(o.thoi_gian) || 'Kiểm tra lại với nơi nộp',
-    b, d, note:S(o.luu_y, 600), meo, nguon, ai:true, tu:'gemini', ngay};
+    b, d, tt:(Array.isArray(o.thong_tin) ? o.thong_tin : []).slice(0, 60).map(x => x && {k:khoa(x.khoa), l:S(x.nhan, 80), b:ben(x.ben), v:S(x.vi_du, 80)}).filter(x => x && x.k && x.l),
+    note:S(o.luu_y, 600), meo, nguon, ai:true, tu:'gemini', ngay};
 }
 window.HG = {MAU, doc};
 })();
