@@ -22,22 +22,22 @@ async function tvLoad(){
 }
 const ALL = () => {
   const mine = aiRaw().map(HL.nhan).filter(Boolean).map(x => Object.assign(x, {mine:true})), have = new Set(HL.DOS.concat(mine).map(x => nm(x.n)));
-  return HL.DOS.concat(mine, tvRaw().map(o => HL.nhan(Object.assign({}, o, {ai:true}))).filter(x => x && !have.has(nm(x.n))));
+  return mine.concat(HL.DOS, tvRaw().map(o => HL.nhan(Object.assign({}, o, {ai:true}))).filter(x => x && !have.has(nm(x.n))));
 };
 const aiTag = y => `<span class="aitag${y.tu === 'gemini' ? ' gm' : ''}">${y.tu === 'gemini' ? 'Gemini' : 'AI tìm'}</span>`;
 function vLib(){
   const DS = ALL(); if (ls >= DS.length) ls = 0;
-  const q = nm(lq), L = DS.map((x, i) => [x, i]).filter(([x]) => (lc === 'Tất cả' || x.cat === lc) && (!q || nm(x.n + ' ' + x.jp + ' ' + x.cat).includes(q)));
+  const q = nm(lq), L = DS.map((x, i) => [x, i]).filter(([x]) => (lc === 'Tất cả' || (lc === 'AI / Gemini' ? x.ai : x.cat === lc)) && (!q || nm(x.n + ' ' + x.jp + ' ' + x.cat).includes(q)));
   if (L.length && !L.some(([, i]) => i === ls)) ls = L[0][1];
   const x = DS[ls];
   const aiB = q && !L.length && window.AITim ? `<button class="li new" data-act="aitim"${aiBusy ? ' disabled' : ''}><b>${aiBusy ? 'Đang tìm trên mạng… khoảng 1 phút, đừng đóng trang' : `AI tìm thủ tục "${esc(lq.trim())}" trên mạng`}</b><span></span><small>${aiErr ? esc(aiErr) : 'Chỉ gửi tên thủ tục, không gửi thông tin người nhà.'}</small></button>` : '';
   return `<nav class="sub2" aria-label="Bộ hồ sơ"><a class="on" href="#lib">Các bộ hồ sơ</a><a href="#nha">Người nhà</a><a href="#dan">Dán từ Gemini</a></nav>
   <div class="libs"><div class="nl"><div class="hd"><b>Bạn muốn làm hồ sơ gì?</b></div>
     <input id="lq" class="lq" placeholder="Ví dụ: gia hạn visa, vĩnh trú, đón vợ sang" autocomplete="off" value="${esc(lq)}" aria-label="Tìm hồ sơ">
-    <div class="chips2 lcat">${HL.CATS.map(c => `<button data-c2="${esc(c)}" class="${c === lc ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
+    <div class="chips2 lcat">${HL.CATS.concat(['AI / Gemini']).map(c => `<button data-c2="${esc(c)}" class="${c === lc ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
     <div>${L.map(([y, i]) => `<button class="li${i === ls ? ' on' : ''}" data-ls="${i}"><b>${esc(y.n)}${y.ai ? ' ' + aiTag(y) : ''}${y.ai && y.st ? ` <span class="aitag warn">${esc(y.st)}</span>` : ''}</b>${y.st && !y.ai ? `<span class="src">${esc(y.st)}</span>` : '<span></span>'}<small>${esc(y.jp)} · ${y.d.length} giấy</small></button>`).join('') || '<p class="small" style="padding:8px">Không thấy hồ sơ khớp.</p>'}
     <button class="li new" data-ls="-1"><b>+ Tự tạo bộ hồ sơ khác${lq ? ` "${esc(lq)}"` : ''}</b><span></span><small>Chưa có hướng dẫn sẵn: bạn tự ghi bước và giấy tờ trong Kế hoạch</small></button>${aiB}</div></div>
-  <div class="grp"><div class="gh"><h2>${esc(x.n)}</h2>${x.ai ? aiTag(x) : ''}${x.st ? `<span class="${x.ai ? 'aitag warn' : 'src'}">${esc(x.st)}</span>` : ''}</div><p class="gsub">${esc(x.jp)} · ${esc(x.cat)}</p>
+  <div class="grp">${savedMsg ? `<p class="${savedMsg === 'saved' ? 'ok2' : 'warn2'}" style="margin:0 0 10px">${savedMsg === 'saved' ? 'Đã lưu hồ sơ này. Hồ sơ bạn lưu nằm đầu danh sách, có nhãn Gemini.' : esc(savedMsg)}</p>` : ''}<div class="gh"><h2>${esc(x.n)}</h2>${x.ai ? aiTag(x) : ''}${x.st ? `<span class="${x.ai ? 'aitag warn' : 'src'}">${esc(x.st)}</span>` : ''}</div><p class="gsub">${esc(x.jp)} · ${esc(x.cat)}</p>
     <div class="kv3"><div><small>Nộp ở</small><b>${esc(x.noi)}</b></div><div><small>Thời gian</small><b>${esc(x.tg)}</b></div><div><small>Giấy tờ</small><b>${x.d.length} giấy</b></div></div>
     <h3>Các bước</h3><ol class="stps">${stepsHtml(x.b)}</ol>
     <h3>Giấy tờ cần có</h3>${docsHtml(x.d)}
@@ -184,7 +184,7 @@ function vSec(){
 
 /* ================= ĐIỀU HƯỚNG + SỰ KIỆN ================= */
 /* ================= DÁN TỪ GEMINI ================= */
-let djText = '', djDos = null, djErr = '', djMsg = '';
+let djText = '', djDos = null, djErr = '', djMsg = '', savedMsg = '';
 function vDan(){
   const x = djDos, mm = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   const pv = x ? `<div class="grp dj"><div class="gh"><span class="djn">3</span><h2>Xem trước rồi lưu</h2>${aiTag(x)}</div>
@@ -316,17 +316,17 @@ app.addEventListener('click', async e => {
       const a = aiRaw().filter(y => nm(y.n) !== nm(o.n)); a.unshift(o); localStorage.setItem(AIK, JSON.stringify(a));
       djMsg = 'saved';
       if (window.AITim && window.AITim.nguoiDung()) try { await window.AITim.them(o); tvDone = false; } catch(err){ djMsg = 'Đã lưu trên máy, nhưng chưa gửi được lên thư viện chung: ' + err.message; }
-      djDos = null; djText = ''; lq = ''; lc = 'Tất cả'; ls = HL.DOS.length; render(); return; }
+      djDos = null; djText = ''; lq = ''; lc = 'Tất cả'; ls = 0; savedMsg = djMsg; djMsg = ''; location.hash = '#lib'; return; }
   }
   if (v === 'lib'){
     if (act === 'aitim' && window.AITim && !aiBusy){ const q0 = lq.trim(); aiBusy = true; aiErr = ''; render();
       try { const o = HL.nhan(Object.assign({}, await window.AITim.tim(q0), {ai:true})); if (!o) throw new Error('Kết quả AI không đúng định dạng, thử lại sau.');
-        const a = aiRaw().filter(y => nm(y.n) !== nm(o.n)); a.unshift(o); localStorage.setItem(AIK, JSON.stringify(a)); lq = ''; lc = 'Tất cả'; ls = HL.DOS.length; }
+        const a = aiRaw().filter(y => nm(y.n) !== nm(o.n)); a.unshift(o); localStorage.setItem(AIK, JSON.stringify(a)); lq = ''; lc = 'Tất cả'; ls = 0; }
       catch(err){ aiErr = (err && err.message) || 'Không tìm được, thử lại sau.'; }
       aiBusy = false; render(); return; }
     if (act === 'aidel'){ const x = ALL()[ls]; if (x && x.ai && confirm('Xoá hồ sơ "' + x.n + '"?')){ localStorage.setItem(AIK, JSON.stringify(aiRaw().filter(y => nm(y.n) !== nm(x.n)))); ls = 0; render(); } return; }
-    const c = t.closest('[data-c2]'); if (c){ lc = c.dataset.c2; render(); return; }
-    const l = t.closest('[data-ls]'); if (l){ const i = +l.dataset.ls; if (i < 0){ const id = Date.now(); D().plan.unshift({id, t:lq.trim() || 'Bộ hồ sơ mới', k:'free', items:[T('Bước 1', [T('Giấy tờ cần có')], {o:1})]}); HV.save(); cur = id; location.hash = '#plan'; return; } ls = i; render(); return; }
+    const c = t.closest('[data-c2]'); if (c){ savedMsg = ''; lc = c.dataset.c2; render(); return; }
+    const l = t.closest('[data-ls]'); if (l){ savedMsg = ''; const i = +l.dataset.ls; if (i < 0){ const id = Date.now(); D().plan.unshift({id, t:lq.trim() || 'Bộ hồ sơ mới', k:'free', items:[T('Bước 1', [T('Giấy tờ cần có')], {o:1})]}); HV.save(); cur = id; location.hash = '#plan'; return; } ls = i; render(); return; }
     const pl = t.closest('[data-plan]'); if (pl){ addPlanFrom(+pl.dataset.plan); return; }
   }
   if (v === 'nha'){
