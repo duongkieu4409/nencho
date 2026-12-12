@@ -36,6 +36,8 @@ function ctx(x, D, P){
   const F = [], seen = new Set(), add = (k, l, b, v) => { if (!k || seen.has(k)) return; seen.add(k); F.push({k, l:l || (AUTO[k] || [])[2] || k.replace(/_/g, ' '), b:sideOf(b, k), v:v || ''}); };
   (x.tt || []).forEach(t => add(t.k, t.l, t.b, t.v));
   x.d.forEach(d => { (d[6] || []).forEach(c => add(c[2], c[0])); String(d[5] || '').replace(/\{([a-z0-9_]+)\}/g, (m, k) => add(k)); });
+  // hồ sơ chưa có danh sách thông tin (mẫu cũ): dùng bộ thông tin cơ bản
+  if (!(x.tt || []).length) ['moi_ten', 'moi_ngay_sinh', 'moi_dia_chi_nhat', 'moi_dien_thoai', 'moi_cong_ty', 'duoc_ten', 'duoc_ngay_sinh', 'duoc_quan_he', 'duoc_ho_chieu', 'duoc_dia_chi', 'ngay_den', 'ngay_ve'].forEach(k => add(k));
   const val = k => (s.v[k] != null && s.v[k] !== '') ? s.v[k] : autoVal(k, me, p);
   return {s, me, p, others, F, val};
 }
