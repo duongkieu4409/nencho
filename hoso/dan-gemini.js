@@ -1,0 +1,82 @@
+/* Dán từ Gemini: mẫu kết quả cố định để người dùng nhờ Gemini điền (từ video, trang web),
+   rồi đọc câu trả lời dán vào thành một bộ hồ sơ. Không gửi gì lên mạng. */
+(function(){
+'use strict';
+const CATS = ['Visa, lưu trú', 'Gia đình', 'Nhà ở, xe', 'Thuế, tiền', 'Khác'];
+
+const MAU = `Hãy xem video / đọc tài liệu tôi gửi về một thủ tục hành chính ở Nhật Bản, rồi trả lời DUY NHẤT một khối JSON đúng mẫu dưới đây. Không viết gì ngoài khối JSON.
+
+{
+  "ten": "tên thủ tục bằng tiếng Việt, ngắn",
+  "ten_nhat": "tên tiếng Nhật chính thức của thủ tục",
+  "nhom": "một trong: ${CATS.join(' | ')}",
+  "noi_nop": "nộp ở đâu",
+  "thoi_gian": "thời hạn phải nộp hoặc thời gian xét duyệt",
+  "cac_buoc": [
+    { "buoc": "tên bước ngắn", "chi_tiet": ["làm gì, ở đâu", "mang gì", "mất bao lâu, tốn bao nhiêu"] }
+  ],
+  "giay_to": [
+    { "ten": "tên giấy tờ ngắn, ví dụ 住民票", "lay_o": "Web điền | Bạn | Người nhà | 区役所 | Ngân hàng | Công ty | nơi khác", "ghi_chu": "cách xin, cách điền, bản gốc hay bản sao, có cần dịch" }
+  ],
+  "luu_y": "1-2 câu về điều quan trọng nhất hoặc hay bị sai",
+  "meo": [
+    { "meo": "mẹo thực tế hoặc lỗi hay bị trả hồ sơ", "phut": "3:20" }
+  ],
+  "video": "link video tôi gửi (nếu có)",
+  "nguon": [
+    { "ten": "tên trang chính thức", "link": "https://..." }
+  ]
+}
+
+Quy tắc:
+- Viết tiếng Việt đơn giản, câu ngắn. Tên giấy tờ, tên tờ khai giữ nguyên tiếng Nhật.
+- "cac_buoc" theo đúng thứ tự trong video, đủ hết các bước, mỗi bước có chi tiết cụ thể.
+- "giay_to" liệt kê ĐỦ giấy tờ của mọi bên (ví dụ người mời và người được mời). Tên để ngắn, cách xin và cách điền ghi vào "ghi_chu".
+- "phut" là phút:giây trong video nơi nói mẹo đó.
+- "nguon" chỉ ghi link trang chính thức (go.jp, lg.jp, đại sứ quán) mà video hoặc tài liệu nhắc tới; không có thì để [].
+- Điều gì video không nói thì để "" hoặc [], không tự đoán con số, lệ phí, thời hạn.
+- Nếu tên người dùng gọi không phải tên chính thức (ví dụ "visa chăm cháu"), câu đầu của "luu_y" nói rõ ở Nhật gọi là gì.`;
+
+const S = (v, n = 300) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : (typeof v === 'number' ? String(v) : '');
+const url = u => { try { const x = new URL(String(u).trim()); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch(e){ return ''; } };
+const sec = p => { const m = /(?:(\d+):)?(\d+):(\d{1,2})|(\d+)/.exec(String(p || '')); if (!m) return 0; return m[4] ? +m[4] : (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3]; };
+
+/* Lấy khối JSON trong câu trả lời: bỏ ```json, dấu nháy cong, dấu phẩy thừa. */
+function layJson(text){
+  let t = String(text || '').replace(/```(?:json)?/gi, '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+  const a = t.indexOf('{'), z = t.lastIndexOf('}');
+  if (a < 0 || z < a) throw new Error('Không thấy khối JSON. Hãy chép cả câu trả lời của Gemini, có dấu { ở đầu và } ở cuối.');
+  t = t.slice(a, z + 1);
+  try { return JSON.parse(t); } catch(e){}
+  try { return JSON.parse(t.replace(/,\s*([}\]])/g, '$1')); }
+  catch(e){ throw new Error('Câu trả lời bị thiếu hoặc lỗi dấu (JSON hỏng). Nhờ Gemini "trả lại đúng khối JSON" rồi dán lại.'); }
+}
+
+/* Đổi câu trả lời theo mẫu thành bộ hồ sơ của web. Trả {dos, thieu:[...]} */
+function doc(text){
+  const o = layJson(text), thieu = [];
+  const n = S(o.ten, 120) || S(o.n, 120); if (!n) thieu.push('ten');
+  const b = [];
+  for (const x of (Array.isArray(o.cac_buoc) ? o.cac_buoc : []).slice(0, 15)){
+    if (typeof x === 'string'){ if (S(x)) b.push(S(x)); continue; }
+    const t = S(x && (x.buoc || x.ten), 120); if (!t) continue; b.push(t);
+    for (const c of (Array.isArray(x.chi_tiet) ? x.chi_tiet : [x.chi_tiet]).slice(0, 6)) if (S(c)) b.push('↳ ' + S(c));
+  }
+  if (!b.length) thieu.push('cac_buoc');
+  const d = (Array.isArray(o.giay_to) ? o.giay_to : []).slice(0, 40).map(x => typeof x === 'string' ? [S(x, 120), 'Kiểm tra lại', ''] :
+    [S(x && x.ten, 120), S(x && x.lay_o, 40) || 'Kiểm tra lại', S(x && x.ghi_chu, 250)]).filter(x => x[0]);
+  if (!d.length) thieu.push('giay_to');
+  if (thieu.length) throw new Error('Câu trả lời thiếu mục: ' + thieu.join(', ') + '. Nhờ Gemini điền đủ rồi dán lại.');
+  const vid = url(o.video);
+  const meo = (Array.isArray(o.meo) ? o.meo : []).slice(0, 12).map(x => {
+    const m = typeof x === 'string' ? S(x) : S(x && x.meo), s = sec(x && x.phut);
+    return m && {m, khac:'', v:1, s, u: vid && /youtu/.test(vid) ? vid + (vid.includes('?') ? '&' : '?') + 't=' + s + 's' : vid};
+  }).filter(Boolean);
+  const nguon = (Array.isArray(o.nguon) ? o.nguon : []).map(x => x && {t:S(x.ten || x.t, 120) || 'Nguồn', u:url(x.link || x.u)}).filter(x => x && x.u).slice(0, 8);
+  if (vid) nguon.push({t:'Video đã gửi cho Gemini (không chính thức)', u:vid});
+  const ngay = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+  return {n, jp:S(o.ten_nhat, 120), cat:CATS.includes(o.nhom) ? o.nhom : 'Khác', noi:S(o.noi_nop) || 'Kiểm tra lại với nơi nộp', tg:S(o.thoi_gian) || 'Kiểm tra lại với nơi nộp',
+    b, d, note:S(o.luu_y, 600), meo, nguon, ai:true, tu:'gemini', ngay};
+}
+window.HG = {MAU, doc};
+})();
