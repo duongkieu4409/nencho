@@ -32,7 +32,7 @@ const ALL = () => {
 const aiTag = y => `<span class="aitag${y.tu === 'gemini' ? ' gm' : ''}">${y.tu === 'gemini' ? 'Gemini' : y.tmp ? 'AI tìm · chưa lưu' : 'AI tìm'}</span>`;
 function vLib(){
   const DS = ALL(); if (ls >= DS.length) ls = 0;
-  const q = nm(lq), L = DS.map((x, i) => [x, i]).filter(([x]) => (lc === 'Tất cả' || (lc === 'AI / Gemini' ? x.ai : x.cat === lc)) && (!q || nm(x.n + ' ' + x.jp + ' ' + x.cat).includes(q)));
+  const q = nm(lq), L = DS.map((x, i) => [x, i]).filter(([x]) => (lc === 'Tất cả' || x.cat === lc) && (!q || nm(x.n + ' ' + x.jp + ' ' + x.cat).includes(q)));
   if (L.length && !L.some(([, i]) => i === ls)) ls = L[0][1];
   const x = DS[ls];
   const nAn = HL.DOS.filter(y => anSet().has(nm(y.n))).length, unB = nAn ? `<p class="small" style="padding:8px 4px"><button class="linkb" data-act="unhide">Hiện lại ${nAn} hồ sơ mẫu đã xoá</button></p>` : '';
@@ -40,7 +40,7 @@ function vLib(){
   return `<nav class="sub2" aria-label="Bộ hồ sơ"><a class="on" href="#lib">Các bộ hồ sơ</a><a href="#nha">Người nhà</a><a href="#dan">Dán từ Gemini</a></nav>
   <div class="libs"><div class="nl"><div class="hd"><b>Bạn muốn làm hồ sơ gì?</b></div>
     <input id="lq" class="lq" placeholder="Ví dụ: gia hạn visa, vĩnh trú, đón vợ sang" autocomplete="off" value="${esc(lq)}" aria-label="Tìm hồ sơ">
-    <div class="chips2 lcat">${HL.CATS.concat(['AI / Gemini']).map(c => `<button data-c2="${esc(c)}" class="${c === lc ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
+    <div class="chips2 lcat">${HL.CATS.map(c => `<button data-c2="${esc(c)}" class="${c === lc ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
     <div>${L.map(([y, i]) => `<button class="li${i === ls ? ' on' : ''}" data-ls="${i}"><b>${esc(y.n)}${y.ai ? ' ' + aiTag(y) : ''}${y.ai && y.st ? ` <span class="aitag warn">${esc(y.st)}</span>` : ''}</b>${y.st && !y.ai ? `<span class="src">${esc(y.st)}</span>` : '<span></span>'}<small>${esc(y.jp)} · ${y.d.length} giấy</small></button>`).join('') || '<p class="small" style="padding:8px">Không thấy hồ sơ khớp.</p>'}
     <button class="li new" data-ls="-1"><b>+ Tự tạo bộ hồ sơ khác${lq ? ` "${esc(lq)}"` : ''}</b><span></span><small>Chưa có hướng dẫn sẵn: bạn tự ghi bước và giấy tờ trong Kế hoạch</small></button>${aiB}${unB}</div></div>
   ${!x ? '<div class="grp"><h2>Chưa có hồ sơ nào</h2><p class="small">Mở tab <a href="#dan">Dán từ Gemini</a>, chép mẫu gửi Gemini kèm video, rồi dán câu trả lời vào để lưu hồ sơ.</p></div></div>' : ''}

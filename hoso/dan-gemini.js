@@ -2,7 +2,7 @@
    rồi đọc câu trả lời dán vào thành một bộ hồ sơ. Không gửi gì lên mạng. */
 (function(){
 'use strict';
-const CATS = ['Visa, lưu trú', 'Gia đình', 'Nhà ở, xe', 'Thuế, tiền', 'Khác'];
+const CATS = ['Visa, lưu trú', 'Gia đình', 'Nhà ở, xe', 'Thuế, tiền'];
 
 const MAU = `Hãy xem video / đọc tài liệu tôi gửi về một thủ tục hành chính ở Nhật Bản, rồi trả lời DUY NHẤT một khối JSON đúng mẫu dưới đây. Không viết gì ngoài khối JSON.
 
@@ -79,7 +79,7 @@ function doc(text){
   const nguon = (Array.isArray(o.nguon) ? o.nguon : []).map(x => x && {t:S(x.ten || x.t, 120) || 'Nguồn', u:url(x.link || x.u)}).filter(x => x && x.u).slice(0, 8);
   if (vid) nguon.push({t:'Video đã gửi cho Gemini (không chính thức)', u:vid});
   const ngay = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
-  return {n, jp:S(o.ten_nhat, 120), cat:CATS.includes(o.nhom) ? o.nhom : 'Khác', noi:S(o.noi_nop) || 'Kiểm tra lại với nơi nộp', tg:S(o.thoi_gian) || 'Kiểm tra lại với nơi nộp',
+  return {n, jp:S(o.ten_nhat, 120), cat:window.HL && HL.nhom ? HL.nhom(S(o.nhom, 40), S(o.ten) + ' ' + S(o.ten_nhat)) : (CATS.includes(o.nhom) ? o.nhom : 'Visa, lưu trú'), noi:S(o.noi_nop) || 'Kiểm tra lại với nơi nộp', tg:S(o.thoi_gian) || 'Kiểm tra lại với nơi nộp',
     b, d, note:S(o.luu_y, 600), meo, nguon, ai:true, tu:'gemini', ngay};
 }
 window.HG = {MAU, doc};

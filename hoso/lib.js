@@ -57,6 +57,18 @@ window.HL = {
 /* Hồ sơ cũ chưa ghi bên làm: đoán theo chữ (người ở Việt Nam / người được mời → Việt Nam; người ở Nhật, 区役所, công ty → Nhật). */
 window.HL.doanBen = t => /(gửi|EMS)[^.]*về Việt Nam/i.test(t) ? 'Nhật' : /Việt Nam|người được (mời|bảo lãnh)|phía (bố|mẹ|người) .*Việt|UBND|tư pháp|công an xã|ĐSQ Nhật tại|đại lý|VFS/i.test(t) ? 'Việt Nam'
   : /Nhật|người mời|bảo lãnh|区役所|市役所|役所|công ty|会社|在職|課税|納税|住民票|在留カード|母子手帳|Web điền/i.test(t) ? 'Nhật' : '';
+/* Xếp hồ sơ vào đúng nhóm: theo nhóm Gemini ghi, sai tên thì đoán theo tên thủ tục. */
+window.HL.nhom = (c, t) => {
+  const C = HL.CATS.filter(x => x !== 'Tất cả'), k = String(c || '').toLowerCase();
+  const hit = C.find(x => x.toLowerCase() === k) || C.find(x => k && x.toLowerCase().split(/[ ,]+/).some(w => w.length > 2 && k.includes(w)));
+  if (hit && hit !== 'Khác') return hit;
+  const s = String(t || '');
+  if (/visa|thị thực|lưu trú|vĩnh trú|thẻ ngoại kiều|在留|査証|ビザ|永住|帰化|nhập tịch/i.test(s)) return 'Visa, lưu trú';
+  if (/vợ|chồng|con|bố|mẹ|cháu|người thân|kết hôn|ly hôn|sinh|khai sinh|gia đình|親族|婚姻|出生|家族/i.test(s)) return 'Gia đình';
+  if (/nhà|chuyển|bằng lái|xe|住所|転居|転入|免許|車/i.test(s)) return 'Nhà ở, xe';
+  if (/thuế|tiền|lương|nenkin|lương hưu|bảo hiểm|税|年金|保険|年末調整/i.test(s)) return 'Thuế, tiền';
+  return 'Visa, lưu trú'; // không đoán được thì để nhóm hay dùng nhất
+};
 window.HL.nhan = function(o){
   if (!o || typeof o !== 'object') return null;
   const S = (v, n = 300) => typeof v === 'string' ? v.replace(/\(theo video Vn\)/g, '(theo video)').trim().slice(0, n) : '';
@@ -81,6 +93,6 @@ window.HL.nhan = function(o){
     if (!a[2] && a[0].includes(' — ')){ const i = a[0].indexOf(' — '); a = [a[0].slice(0, i), a[1], a[0].slice(i + 3), a[3] || '', a[4] || '', a[5] || '']; }
     if (o.ai && !a[3]) a[3] = HL.doanBen(a.join(' ')); return a; }).filter(v => v[0]).slice(0, 40);
   const src = (Array.isArray(o.nguon) ? o.nguon : Array.isArray(o.src) ? o.src : []).map(v => v && ({t:S(v.t, 120) || 'Nguồn', u:url(v.u)})).filter(v => v && v.u).slice(0, 10);
-  return {n, jp:S(o.jp, 120), cat:S(o.cat, 40) || 'Khác', noi:S(o.noi) || 'Kiểm tra lại với nơi nộp', tg:S(o.tg) || 'Kiểm tra lại với nơi nộp', st:S(o.st, 30), note, meo, tu:S(o.tu, 10),
+  return {n, jp:S(o.jp, 120), cat:HL.nhom(S(o.cat, 40), n + ' ' + S(o.jp)), noi:S(o.noi) || 'Kiểm tra lại với nơi nộp', tg:S(o.tg) || 'Kiểm tra lại với nơi nộp', st:S(o.st, 30), note, meo, tu:S(o.tu, 10),
     b:b.length ? b : ['Kiểm tra lại với nơi nộp'], d, src, nguon:src, ai:!!o.ai, ngay:S(o.ngay, 20), kind:o.ai ? 'ai' : 'free', go:''};
 };
