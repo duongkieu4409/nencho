@@ -39,6 +39,49 @@ function ctx(x, D, P){
   const val = k => (s.v[k] != null && s.v[k] !== '') ? s.v[k] : autoVal(k, me, p);
   return {s, me, p, others, F, val};
 }
+const FILE_RE = /\.(pdf|xlsx?|docx?)(\?|$)/i;
+/* Gộp thông tin một giấy: Gemini + kết quả kiểm tra + danh mục giấy quen thuộc */
+function info(d){
+  const K = window.HGiay ? HGiay.find(d[0], '') : null, lk = d[4] || '';
+  const file = d[7] || (FILE_RE.test(lk) ? lk : '') || (K && K.file) || '';
+  const page = (lk && !FILE_RE.test(lk) ? lk : '') || (K && K.page) || '';
+  const lay = (d[8] && d[8].length ? d[8] : (K && K.lay) || []);
+  const G = K && K.bome && window.HS_PROC && HS_PROC.G[K.bome];
+  const cd = (d[6] && d[6].length) ? d[6] : G ? G.map(g => [`${g.n}. ${g.lab}`, `${g.vi}. ${g.help}${typeof g.ex === 'string' && g.ex ? ' Ví dụ: ' + g.ex : ''}`, '']) : [];
+  const vb = d[5] || (K && K.vb) || '';
+  const guide = !!(cd.length || (K && K.bome) || vb), get = !!(file || page || lay.length);
+  const thieu = []; if (!file && !page && !(K && K.nolink)) thieu.push('link'); if (!guide && !lay.length) thieu.push('hướng dẫn'); else if (!guide && file) thieu.push('cách điền');
+  return {K, file, local:K && K.local, page, lay, cd, vb, bome:K && K.bome, j:K && K.j, thieu};
+}
+/* Kiểm tra mọi link của một hồ sơ (dạng thô đã lưu), tìm file mẫu chính thức; sửa thẳng vào o.d */
+async function kiemRaw(o){
+  const d = o.d || [];
+  const kq = await AITim.kiem(d.map(x => ({t:x[0], j:(window.HGiay && (HGiay.find(x[0], '') || {}).j) || '', l:x[4] || ''})));
+  kq.forEach((r, i) => { const x = d[i]; if (!x || !r) return; while (x.length < 9) x.push(x.length === 6 || x.length === 8 ? [] : '');
+    if (r.loi && x[4]) x[4] = ''; if (r.file) x[7] = r.file; if (r.page && !x[4]) x[4] = r.page; });
+  o.kiem = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+  return kq;
+}
+function boSung(x){
+  const thieu = x.d.map(d => [d, info(d).thieu]).filter(([, t]) => t.length);
+  return `Hồ sơ "${x.n}" (${x.jp}) còn thiếu thông tin cho các giấy tờ dưới đây. Hãy TÌM TRÊN MẠNG ở trang chính thức (go.jp, lg.jp, trang 区役所/市役所, Đại sứ quán Nhật, Cổng dịch vụ công Việt Nam) rồi trả lời DUY NHẤT một khối JSON, không viết gì khác:
+
+{
+  "bo_sung": true,
+  "giay_to": [
+    { "ten": "giữ ĐÚNG tên như danh sách dưới",
+      "link": "link tải file mẫu (PDF/Excel/Word) của đúng giấy này; giấy do cơ quan cấp thì link trang hướng dẫn xin giấy đó",
+      "cach_lay": ["xin ở đâu, quầy nào", "mang gì", "lệ phí, mất bao lâu"],
+      "cach_dien": [ { "o": "tên ô trên tờ (giữ tiếng Nhật)", "ghi": "ghi gì, bằng tiếng gì", "khoa": "khoá thông tin nếu có, ví dụ moi_ten, duoc_ten" } ],
+      "van_ban": "nếu là giấy phải tự viết: bản mẫu đầy đủ, chỗ cần điền ghi {khoa}; không thì để trống" }
+  ]
+}
+
+Giấy cần bổ sung:
+${thieu.map(([d, t]) => `- ${d[0]}: thiếu ${t.join(', ')}`).join('\n')}
+
+Quy tắc: chỉ ghi link bạn đã mở và chắc chắn đúng giấy đó. Giấy phải tự điền thì "cach_dien" ghi đủ từng ô theo thứ tự trên tờ.`;
+}
 const fillText = (t, C, F) => String(t || '').replace(/\{([a-z0-9_]+)\}/g, (m, k) => C.val(k) || '【' + ((F.find(f => f.k === k) || {}).l || k) + '】');
 
 /* ---------- giao diện ---------- */
@@ -49,17 +92,20 @@ function view(x, D, P){
   const all = docs.length + fin.length, done = docs.filter(o => s.tick[o.id]).length + fin.filter((t, j) => s.tick['c' + j]).length, pct = all ? Math.round(done / all * 100) : 0;
   const cnt = l => `${l.filter(o => s.tick[o.id]).length} / ${l.length} xong`;
   const filled = F.filter(f => C.val(f.k)).length;
-  const item = ({d, id}) => { const [t, src, note, , lk, vb, cd] = d, ok = !!s.tick[id];
+  const item = ({d, id}) => { const [t, src, note] = d, I = info(d), ok = !!s.tick[id];
     return `<li class="${ok ? 'done' : ''}"><input type="checkbox" data-lt="${id}" ${ok ? 'checked' : ''} aria-label="${esc(t)}"><div class="b"><div class="t">${esc(t)}</div>${note ? `<div class="d">${esc(note)}</div>` : ''}
-      <div class="tags">${src ? `<span class="tg">${esc(src)}</span>` : ''}${lk ? `<a class="tg mlk" href="${esc(lk)}" target="_blank" rel="noopener noreferrer">Mẫu, hướng dẫn ↗</a>` : ''}</div>
-      ${cd && cd.length ? `<details class="vb"><summary>Cách điền từng ô (${cd.length})</summary><table class="cd"><tr><th>Ô trên tờ</th><th>Ghi gì</th><th>Của bạn</th></tr>${cd.map(([o, g, k]) => `<tr><td>${esc(o)}</td><td>${esc(g)}</td><td>${k ? (C.val(k) ? `<b>${esc(C.val(k))}</b>` : '<span class="small">chưa nhập</span>') : ''}</td></tr>`).join('')}</table></details>` : ''}
-      ${vb ? `<details class="vb"><summary>Văn bản web viết sẵn</summary><pre>${esc(fillText(vb, C, F))}</pre><div class="acts"><button class="btn sm" data-lcp="${id}">Chép</button><button class="btn sm" data-ltxt="${id}">Tải .txt</button><button class="btn sm" data-lpr="${id}">In</button></div></details>` : ''}
+      <div class="tags">${src ? `<span class="tg">${esc(src)}</span>` : ''}${I.thieu.length ? `<span class="tg miss">Thiếu ${esc(I.thieu.join(', '))}</span>` : '<span class="tg okk">Đủ link và hướng dẫn</span>'}</div>
+      <div class="gl">${I.file ? `<a class="btn sm pri" href="${esc(I.file)}" target="_blank" rel="noopener noreferrer">Tải mẫu ↗</a>` : I.local ? `<a class="btn sm pri" href="${esc(I.local)}" download>Tải mẫu</a>` : ''}${I.page ? `<a class="btn sm" href="${esc(I.page)}" target="_blank" rel="noopener noreferrer">Trang lấy giấy ↗</a>` : ''}${I.bome ? `<a class="btn sm" href="bo-me.html#h-${I.bome}">Hướng dẫn điền có ảnh</a><a class="btn sm" href="bo-me.html#f-${I.bome}">Đánh máy rồi tải PDF</a>` : ''}</div>
+      ${I.lay.length ? `<details class="vb"${I.cd.length || I.vb ? '' : ' open'}><summary>Cách lấy giấy</summary><ol class="lay">${I.lay.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : ''}
+      ${I.cd.length ? `<details class="vb"><summary>Hướng dẫn viết từng ô (${I.cd.length})</summary><div class="cdw"><table class="cd"><tr><th>Ô trên tờ</th><th>Ghi gì</th>${I.cd.some(c => c[2]) ? '<th>Của bạn</th>' : ''}</tr>${I.cd.map(([o, g, k]) => `<tr><td>${esc(o)}</td><td>${esc(g)}</td>${I.cd.some(c => c[2]) ? `<td>${k ? (C.val(k) ? `<b>${esc(C.val(k))}</b>` : '<span class="small">chưa nhập</span>') : ''}</td>` : ''}</tr>`).join('')}</table></div></details>` : ''}
+      ${I.vb ? `<details class="vb"><summary>Văn bản web viết sẵn</summary><pre>${esc(fillText(I.vb, C, F))}</pre><div class="acts"><button class="btn sm" data-lcp="${id}">Chép</button><button class="btn sm" data-ltxt="${id}">Tải .txt</button><button class="btn sm" data-lpr="${id}">In</button></div></details>` : ''}
     </div></li>`; };
   const col = (t, sub, l, z) => l.length ? `<section class="card"><div class="cl-h"><h2>${t}</h2><span class="cnt">${cnt(l)}</span></div><p class="small">${sub}</p><ul class="cl">${l.map(item).join('')}</ul>${z ? `<div class="acts"><button class="btn sm" data-zip="${z}">Tải mẫu ${z === 'jp' ? 'phần Nhật' : 'phần Việt Nam'} (.zip)</button></div>` : ''}</section>` : '';
   const grp = b => F.filter(f => f.b === b);
   const inp = f => `<label class="lf"><span>${esc(f.l)}${AUTO[f.k] && AUTO[f.k][0] && autoVal(f.k, C.me, C.p) ? ' <small>· lấy từ Người nhà</small>' : ''}</span><input data-tk="${esc(f.k)}" value="${esc(C.val(f.k))}" placeholder="${esc(f.v)}" autocomplete="off"></label>`;
   return `<div class="lam"><nav class="sub2" aria-label="Bộ hồ sơ"><a href="#lib">← Các bộ hồ sơ</a><a href="#nha">Người nhà</a><a href="#dan">Dán từ Gemini</a></nav>
   <section class="card lamh"><h2 style="font-size:22px">${esc(x.n)}</h2><p class="small">${esc(x.jp)} · Nộp ở: ${esc(x.noi)} · ${esc(x.tg)}</p>${x.note ? `<p class="warn2" style="margin-top:10px">${esc(x.note)}</p>` : ''}</section>
+  ${kiemCard(x)}
   <section class="card"><div class="cl-h"><h2>Tiến độ</h2><span class="cnt">${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div>
     <div class="acts"><button class="btn pri" data-zip="all">${zipBusy ? esc(zipBusy) : 'Tải tất cả mẫu (.zip)'}</button><button class="btn" data-lprint="1">In checklist</button></div>
     ${zipMsg ? `<p class="small" style="margin-top:8px">${esc(zipMsg)}</p>` : ''}</section>
@@ -73,6 +119,26 @@ function view(x, D, P){
   <section class="card"><h2>Các bước</h2><ol class="stps">${stepsLite(x.b)}</ol></section>
   <section class="card"><h2>Kiểm tra lần cuối</h2><ul class="cl">${fin.map((t, j) => `<li class="${s.tick['c' + j] ? 'done' : ''}"><input type="checkbox" data-lt="c${j}" ${s.tick['c' + j] ? 'checked' : ''} aria-label="${esc(t)}"><div class="b"><div class="t">${esc(t)}</div></div></li>`).join('')}</ul></section>
   ${x.src && x.src.length ? `<section class="card"><p class="src2">Nguồn: ${x.src.map(o => `<a href="${esc(o.u)}" target="_blank" rel="noopener noreferrer">${esc(o.t)}</a>`).join(' · ')}</p></section>` : ''}</div>`;
+}
+let kiemBusy = '', kiemErr = '', kiemDone = {};
+function kiemCard(x){
+  const I = x.d.map(info), nl = I.filter(i => i.file || i.page).length, ng = I.filter(i => !i.thieu.length).length, miss = x.d.length - ng;
+  return `<section class="card kc"><div class="cl-h"><h2>Kiểm tra giấy tờ</h2><span class="cnt">${ng} / ${x.d.length} đủ</span></div>
+    <p class="small">${kiemBusy ? esc(kiemBusy) : x.kiem ? `Đã kiểm tra link ngày ${esc(x.kiem)}: ${nl} / ${x.d.length} giấy có file mẫu hoặc trang lấy giấy.` : 'Chưa kiểm tra link.'}</p>
+    ${kiemErr ? `<p class="warn2">${esc(kiemErr)}</p>` : ''}
+    ${miss ? `<p class="warn2" style="margin-top:8px">Còn ${miss} giấy thiếu link hoặc hướng dẫn. Bấm "Chép câu hỏi bổ sung", dán vào Gemini, rồi dán câu trả lời ở tab Dán từ Gemini: web tự ghép vào hồ sơ này.</p>` : '<p class="ok2" style="margin-top:8px">Mọi giấy đã có link và hướng dẫn.</p>'}
+    <div class="acts"><button class="btn" data-lkiem="1"${kiemBusy ? ' disabled' : ''}>Kiểm tra lại link</button>${miss ? `<button class="btn pri" data-lbs="1">Chép câu hỏi bổ sung</button><a class="btn" href="#dan">Dán câu trả lời bổ sung</a>` : ''}</div></section>`;
+}
+async function runKiem(x, rerender){
+  if (kiemBusy || !window.AITim || !AITim.kiem) return;
+  kiemBusy = 'Đang kiểm tra link và tìm file mẫu trên trang chính thức…'; kiemErr = ''; rerender();
+  try {
+    const K = 'bhs-ai-dos', a = JSON.parse(localStorage.getItem(K) || '[]'), raw = a.find(o => String(o.n).toLowerCase() === x.n.toLowerCase());
+    const o = raw || JSON.parse(JSON.stringify({n:x.n, d:x.d}));
+    await kiemRaw(o);
+    if (raw) localStorage.setItem(K, JSON.stringify(a)); else { x.d = o.d; x.kiem = o.kiem; }
+  } catch(e){ kiemErr = e.message || 'Không kiểm tra được.'; }
+  kiemDone[x.n] = 1; kiemBusy = ''; rerender();
 }
 function stepsLite(b){
   const out = []; (b || []).forEach(v => { if (/^\s*↳/.test(v) && out.length) out[out.length - 1].sub.push(v.replace(/^\s*↳\s*/, '')); else out.push({t:v, sub:[]}); });
@@ -108,12 +174,13 @@ async function makeZip(x, D, P, which, rerender){
   for (const [j, {d, i}] of docs.entries()){
     zipBusy = `Đang tải ${j + 1} / ${docs.length}…`; rerender();
     const no = String(i + 1).padStart(2, '0'), nmF = `${no}. ${safe(d[0])}`;
-    list.push(`${no}. ${d[0]}${d[1] ? ' — lấy ở: ' + d[1] : ''}${d[3] ? ' — bên ' + d[3] : ''}${d[2] ? '\n    ' + d[2] : ''}${d[4] ? '\n    ' + d[4] : ''}`);
-    if (d[4] && window.AITim && AITim.taiMau){
-      const r = await AITim.taiMau(d[4]).catch(() => null), e = r && EXT(r.type);
-      if (r && e){ files.push({name:`${nmF}.${e}`, data:r.buf}); got++; } else links.push(`${nmF}: ${d[4]}`);
-    }
-    if (d[5]) files.push({name:`${nmF} - văn bản đã điền.txt`, data:fillText(d[5], C, C.F)});
+    list.push(`${no}. ${d[0]}${d[1] ? ' — lấy ở: ' + d[1] : ''}${d[3] ? ' — bên ' + d[3] : ''}${d[2] ? '\n    ' + d[2] : ''}${info(d).file || info(d).page ? '\n    ' + (info(d).file || info(d).page) : ''}`);
+    const I = info(d); let ok = false;
+    if (I.file && window.AITim && AITim.taiMau){ const r = await AITim.taiMau(I.file).catch(() => null), e = r && EXT(r.type); if (r && e){ files.push({name:`${nmF} - mẫu.${e}`, data:r.buf}); got++; ok = true; } }
+    if (!ok && I.local){ const r = await fetch(I.local).catch(() => null); if (r && r.ok){ files.push({name:`${nmF} - mẫu.pdf`, data:new Uint8Array(await r.arrayBuffer())}); got++; ok = true; } }
+    if (!ok && (I.file || I.page)) links.push(`${nmF}: ${I.file || I.page}`);
+    if (I.lay.length) files.push({name:`${nmF} - cách lấy giấy.txt`, data:I.lay.map((t, k) => `${k + 1}. ${t}`).join('\n')});
+    if (I.vb) files.push({name:`${nmF} - văn bản đã điền.txt`, data:fillText(I.vb, C, C.F)});
     if (d[6] && d[6].length) files.push({name:`${nmF} - cách điền.txt`, data:d[6].map(([o, g, k]) => `${o}: ${g}${k && C.val(k) ? '  →  ' + C.val(k) : ''}`).join('\n')});
   }
   files.unshift({name:'00. Danh sách giấy tờ.txt', data:`${x.n}\n${x.jp}\nNộp ở: ${x.noi}\nThời gian: ${x.tg}\n\n${list.join('\n\n')}${links.length ? '\n\nMở link để tải tay (trang không cho tải thẳng):\n' + links.join('\n') : ''}\n`});
@@ -133,17 +200,19 @@ async function click(e, x, D, P, rerender){
   const lp = t.closest('[data-lp]'); if (lp){ C.s.pid = +lp.dataset.lp; save1(); rerender(); return true; }
   const z = t.closest('[data-zip]'); if (z){ if (!zipBusy) await makeZip(x, D, P, z.dataset.zip, rerender); return true; }
   const id = (t.closest('[data-lcp],[data-ltxt],[data-lpr]') || {}).dataset; if (id){
-    const k = id.lcp || id.ltxt || id.lpr, d = x.d[+k.slice(1)], txt = fillText(d[5], C, C.F);
+    const k = id.lcp || id.ltxt || id.lpr, d = x.d[+k.slice(1)], txt = fillText(info(d).vb, C, C.F);
     if (id.lcp){ try { await navigator.clipboard.writeText(txt); t.textContent = 'Đã chép'; } catch(err){ t.textContent = 'Không chép được'; } }
     else if (id.ltxt) save(new Blob([txt], {type:'text/plain;charset=utf-8'}), safe(d[0]) + '.txt');
     else printText(d[0], txt);
     return true; }
   if (t.closest('[data-lprint]')){ window.print(); return true; }
+  if (t.closest('[data-lkiem]')){ await runKiem(x, rerender); return true; }
+  const bs = t.closest('[data-lbs]'); if (bs){ localStorage.setItem('bhs-bosung', x.n); try { await navigator.clipboard.writeText(boSung(x)); bs.textContent = 'Đã chép, dán vào Gemini'; } catch(err){ bs.textContent = 'Không chép được'; } return true; }
   return false;
 }
 function input(e, x, D, P){
   const t = e.target; if (!t.dataset || !t.dataset.tk) return false;
   const C = ctx(x, D, P); C.s.v[t.dataset.tk] = t.value; if (window.HV && HV.save) HV.save(); return true;
 }
-window.HLam = {view, click, input, zip};
+window.HLam = {view, click, input, zip, info, kiemRaw, boSung, runKiem, auto:(x, rr) => { if (!x.kiem && !kiemDone[x.n] && !kiemBusy) setTimeout(() => runKiem(x, rr), 50); }};
 })();

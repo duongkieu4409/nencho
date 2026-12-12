@@ -37,6 +37,13 @@
       if (!r || !r.ok) return null;
       return { type: r.headers.get('content-type') || '', url: r.headers.get('x-url') || u, buf: new Uint8Array(await r.arrayBuffer()) };
     },
+    // kiểm tra link giấy tờ, tìm file mẫu chính thức: docs = [{t, j, l}]
+    async kiem(docs) {
+      const r = await fetch(API + '/kiem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ docs }) }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      if (!r || !r.ok) throw new Error(j.loi || 'Không kiểm tra được lúc này.');
+      return j.kq || [];
+    },
     async xoa(n) {
       const t = localStorage.getItem(K);
       if (!t) return;

@@ -199,6 +199,9 @@ function vDan(){
     <div class="kv3"><div><small>Nộp ở</small><b>${esc(x.noi)}</b></div><div><small>Thời gian</small><b>${esc(x.tg)}</b></div><div><small>Giấy tờ</small><b>${x.d.length} giấy</b></div></div>
     <h3>Các bước</h3><ol class="stps">${stepsHtml(x.b)}</ol>
     <h3>Giấy tờ cần có</h3>${docsHtml(x.d)}
+    <h3>Kiểm tra giấy tờ</h3>${djKiem === 'busy' ? '<p class="small">Đang mở từng link và tìm file mẫu trên trang chính thức…</p>' : djKiem && djKiem !== 'done' ? `<p class="warn2">${esc(djKiem)}</p>` : ''}
+    <ul class="kq">${x.d.map(d => { const I = HLam.info(d); return `<li><b>${esc(d[0])}</b> ${I.file ? '<span class="tg okk">File mẫu</span>' : I.page ? '<span class="tg okk">Trang lấy giấy</span>' : I.K && I.K.nolink ? '<span class="tg okk">Giấy có sẵn</span>' : '<span class="tg miss">Chưa có link</span>'} ${I.cd.length || I.bome || I.vb ? '<span class="tg okk">Hướng dẫn viết</span>' : I.lay.length ? '<span class="tg okk">Cách lấy giấy</span>' : '<span class="tg miss">Chưa có hướng dẫn</span>'}</li>`; }).join('')}</ul>
+    ${x.d.some(d => HLam.info(d).thieu.length) ? '<p class="small">Lưu xong, mở hồ sơ và bấm "Chép câu hỏi bổ sung" để Gemini tìm phần còn thiếu.</p>' : ''}
     ${x.note ? `<p class="warn2" style="margin-top:12px">${esc(x.note)}</p>` : ''}
     ${x.meo.length ? `<h3>Mẹo từ video <span class="small">(không chính thức)</span></h3><ul class="meo">${x.meo.map(m => `<li>${m.u ? `<a href="${esc(m.u)}" target="_blank" rel="noopener noreferrer">${mm(m.s)}</a>` : `<span class="t">${mm(m.s)}</span>`} ${esc(m.m)}</li>`).join('')}</ul>` : ''}
     ${x.nguon.length ? `<p class="src2">Nguồn: ${x.nguon.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.t)}</a>`).join(' · ')}</p>` : ''}
@@ -214,21 +217,37 @@ function vDan(){
     <div class="grp dj"><div class="gh"><span class="djn">2</span><h2>Dán câu trả lời của Gemini</h2></div>
       <textarea id="dj" rows="8" placeholder="Dán cả câu trả lời của Gemini vào đây">${esc(djText)}</textarea>
       <div class="dl"><button class="btn pri" data-act="djread">Đọc câu trả lời</button><button class="btn" data-act="djpaste">Dán từ bộ nhớ</button></div>
-      ${djErr ? `<p class="warn2">${esc(djErr)}</p>` : x ? `<p class="ok2">Đọc được: ${x.b.filter(s => !/^\s*↳/.test(s)).length} bước · ${x.d.length} giấy tờ · ${x.meo.length} mẹo · ${x.nguon.length} nguồn</p>` : ''}
+      ${localStorage.getItem('bhs-bosung') ? `<p class="small">Đang chờ câu trả lời bổ sung cho hồ sơ "${esc(localStorage.getItem('bhs-bosung'))}". Dán câu trả lời bổ sung vào đây, web tự ghép.</p>` : ''}
+      ${djErr ? `<p class="warn2">${esc(djErr)}</p>` : x && djBs ? `<p class="ok2">Đã ghép bổ sung cho ${djBs} giấy vào hồ sơ "${esc(x.n)}". Kiểm tra rồi bấm Lưu.</p>` : x ? `<p class="ok2">Đọc được: ${x.b.filter(s => !/^\s*↳/.test(s)).length} bước · ${x.d.length} giấy tờ · ${x.meo.length} mẹo · ${x.nguon.length} nguồn</p>` : ''}
       ${djMsg === 'saved' ? '<p class="ok2">Đã lưu. Mở "Các bộ hồ sơ" để xem.</p>' : djMsg && djMsg !== 'copy' ? `<p class="warn2">${esc(djMsg)}</p>` : ''}</div>
   </div>${pv}</div>`;
 }
+let djKiem = '', djBs = 0;
 function djRead(){
-  djText = ($('#dj') || {}).value || djText; djErr = ''; djMsg = ''; djDos = null;
-  try { const o = HG.doc(djText); djDos = HL.nhan(o); if (!djDos) throw new Error('Không đọc được hồ sơ, kiểm tra lại câu trả lời.'); djDos.tu = 'gemini'; djDos.raw = o; }
+  djText = ($('#dj') || {}).value || djText; djErr = ''; djMsg = ''; djDos = null; djBs = 0;
+  try {
+    let o; const b = HG.laBoSung(djText);
+    if (b){ // câu trả lời bổ sung: ghép vào hồ sơ đã lưu
+      const want = localStorage.getItem('bhs-bosung') || '', a = aiRaw(), raw = a.find(y => nm(y.n) === nm(want)) || (a.length === 1 ? a[0] : null);
+      if (!raw) throw new Error('Không biết bổ sung cho hồ sơ nào. Mở hồ sơ, bấm "Bắt đầu hồ sơ này" rồi "Chép câu hỏi bổ sung" trước.');
+      const g = HG.ghep(raw, b); o = g.raw; djBs = g.n;
+    } else o = HG.doc(djText);
+    djDos = HL.nhan(o); if (!djDos) throw new Error('Không đọc được hồ sơ, kiểm tra lại câu trả lời.'); djDos.tu = 'gemini'; djDos.raw = o;
+  }
   catch(e){ djErr = e.message; }
   render();
+  if (djDos && window.AITim && AITim.kiem){ // bước kiểm tra: mở từng link, tìm file mẫu chính thức
+    const cur = djDos; djKiem = 'busy'; render();
+    HLam.kiemRaw(cur.raw).then(() => { if (djDos !== cur) return; const raw = cur.raw; djDos = HL.nhan(raw); djDos.tu = 'gemini'; djDos.raw = raw; djKiem = 'done'; render(); })
+      .catch(e => { djKiem = 'Không kiểm tra được link: ' + (e.message || ''); render(); });
+  }
 }
 const lamX = () => { const n = decodeURIComponent((location.hash.split('?n=')[1] || '')); return n ? ALL().find(y => y.n === n) : null; };
 function render(){
   if (!HV.unlocked) return;
   const v = view(); HV.header(v === 'plan' ? 'plan' : 'hoso');
   app.innerHTML = v === 'nha' ? vPeople() : v === 'plan' ? vPlan() : v === 'bm' ? vSec() : v === 'dan' ? vDan() : v === 'lam' && lamX() ? HLam.view(lamX(), D, P) : vLib();
+  if (v === 'lam' && lamX()) HLam.auto(lamX(), render);
   if (v === 'lib') tvLoad();
   if (v === 'nha'){ const z = $('#qa'); if (z && per().v && HP.qsOf(per())[curI][0] === 'zip') zipHint(z.value); }
 }
@@ -328,7 +347,7 @@ app.addEventListener('click', async e => {
       const a = aiRaw().filter(y => nm(y.n) !== nm(o.n)); a.unshift(o); localStorage.setItem(AIK, JSON.stringify(a));
       djMsg = 'saved';
       if (window.AITim && window.AITim.nguoiDung()) try { await window.AITim.them(o); tvDone = false; } catch(err){ djMsg = 'Đã lưu trên máy, nhưng chưa gửi được lên thư viện chung: ' + err.message; }
-      djDos = null; djText = ''; lq = ''; lc = 'Tất cả'; ls = 0; savedMsg = djMsg; djMsg = ''; location.hash = '#lib'; return; }
+      localStorage.removeItem('bhs-bosung'); djDos = null; djText = ''; djKiem = ''; djBs = 0; lq = ''; lc = 'Tất cả'; ls = 0; savedMsg = djMsg; djMsg = ''; location.hash = '#lam?n=' + encodeURIComponent(o.n); return; }
   }
   if (v === 'lib'){
     if (act === 'aitim' && window.AITim && !aiBusy){ const q0 = lq.trim(); aiBusy = true; aiErr = ''; render();

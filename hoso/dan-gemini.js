@@ -16,7 +16,7 @@ const MAU = `Hãy xem video / đọc tài liệu tôi gửi về một thủ t�
     { "ben": "Nhật | Việt Nam | Cả hai", "buoc": "tên bước ngắn", "chi_tiet": ["làm gì, ở đâu", "mang gì", "mất bao lâu, tốn bao nhiêu"] }
   ],
   "giay_to": [
-    { "ben": "Nhật | Việt Nam", "ten": "tên giấy tờ ngắn, ví dụ 住民票", "lay_o": "nơi lấy cụ thể, ví dụ 区役所, Công ty, Ngân hàng, Web điền, Tự chuẩn bị, UBND xã", "ghi_chu": "cách xin, cách điền, bản gốc hay bản sao, có cần dịch", "link": "link tải mẫu (ưu tiên file PDF/Excel/Word) hoặc trang hướng dẫn chính thức", "van_ban": "nội dung mẫu nếu là giấy phải tự viết, không thì để trống",
+    { "ben": "Nhật | Việt Nam", "ten": "tên giấy tờ ngắn, ví dụ 住民票", "lay_o": "nơi lấy cụ thể, ví dụ 区役所, Công ty, Ngân hàng, Web điền, Tự chuẩn bị, UBND xã", "ghi_chu": "bản gốc hay bản sao, có cần dịch", "cach_lay": ["xin ở đâu (tên cơ quan, quầy)", "mang gì", "lệ phí, mất bao lâu"], "link": "link tải mẫu (ưu tiên file PDF/Excel/Word) hoặc trang hướng dẫn chính thức", "van_ban": "nội dung mẫu nếu là giấy phải tự viết, không thì để trống",
       "cach_dien": [ { "o": "tên ô trên tờ (giữ tiếng Nhật)", "ghi": "ghi gì vào ô này, bằng tiếng gì", "khoa": "khoá trong thong_tin nếu ô này lấy từ đó, không thì để trống" } ] }
   ],
   "thong_tin": [
@@ -44,6 +44,7 @@ Quy tắc:
   người ở Việt Nam (người được mời): duoc_ten, duoc_gioi_tinh, duoc_ngay_sinh, duoc_noi_sinh, duoc_quan_he, duoc_nghe, duoc_ho_chieu, duoc_han_ho_chieu, duoc_dia_chi, duoc_dien_thoai
   chuyến đi: ngay_den, ngay_ve, so_ngay, muc_dich, noi_o
   Thông tin khác thì tự đặt khoá chữ thường không dấu, nối bằng dấu gạch dưới.
+- "cach_lay": với MỖI giấy, ghi các bước để có được giấy đó (giấy do cơ quan cấp: xin ở đâu, mang gì, lệ phí; giấy tự viết: tải mẫu ở đâu).
 - "cach_dien": với MỖI tờ phải điền, liệt kê từng ô theo thứ tự trên tờ: tên ô, ghi gì, ví dụ. Ô nào lấy từ "thong_tin" thì ghi "khoa" tương ứng.
 - Trong "van_ban", chỗ cần điền viết {khoa} theo khoá trong "thong_tin" (ví dụ {moi_ten}, {duoc_ten}, {ngay_den}), để web tự điền.
 - "phut" là phút:giây trong video nơi nói mẹo đó.
@@ -55,6 +56,7 @@ const S = (v, n = 300) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().
 const url = u => { try { const x = new URL(String(u).trim()); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch(e){ return ''; } };
 const ben = v => { const s = String(v || '').toLowerCase(); return /cả|ca hai|both/.test(s) ? 'Cả hai' : /việt|viet|vn/.test(s) ? 'Việt Nam' : /nhật|nhat|jp/.test(s) ? 'Nhật' : ''; };
 const khoa = v => String(v || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 40);
+const lay = v => (Array.isArray(v) ? v : v ? [v] : []).map(t => S(t, 250)).filter(Boolean).slice(0, 10);
 const sec = p => { const m = /(?:(\d+):)?(\d+):(\d{1,2})|(\d+)/.exec(String(p || '')); if (!m) return 0; return m[4] ? +m[4] : (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3]; };
 
 /* Lấy khối JSON trong câu trả lời: bỏ ```json, dấu nháy cong, dấu phẩy thừa. */
@@ -81,7 +83,7 @@ function doc(text){
   if (!b.length) thieu.push('cac_buoc');
   const d = (Array.isArray(o.giay_to) ? o.giay_to : []).slice(0, 40).map(x => typeof x === 'string' ? [S(x, 120), 'Kiểm tra lại', ''] :
     [S(x && x.ten, 120), /^nơi khác$/i.test(S(x && x.lay_o)) ? '' : S(x && x.lay_o, 40), S(x && x.ghi_chu, 250), ben(x && x.ben), url(x && x.link), typeof (x && x.van_ban) === 'string' ? x.van_ban.replace(/\r/g, '').trim().slice(0, 3000) : '',
-    (Array.isArray(x && x.cach_dien) ? x.cach_dien : []).slice(0, 40).map(c => c && [S(c.o, 80), S(c.ghi, 250), khoa(c.khoa)]).filter(c => c && c[0])]).filter(x => x[0]);
+    (Array.isArray(x && x.cach_dien) ? x.cach_dien : []).slice(0, 40).map(c => c && [S(c.o, 80), S(c.ghi, 250), khoa(c.khoa)]).filter(c => c && c[0]), '', lay(x && x.cach_lay)]).filter(x => x[0]);
   if (!d.length) thieu.push('giay_to');
   if (thieu.length) throw new Error('Câu trả lời thiếu mục: ' + thieu.join(', ') + '. Nhờ Gemini điền đủ rồi dán lại.');
   const vid = url(o.video);
@@ -96,5 +98,25 @@ function doc(text){
     b, d, tt:(Array.isArray(o.thong_tin) ? o.thong_tin : []).slice(0, 60).map(x => x && {k:khoa(x.khoa), l:S(x.nhan, 80), b:ben(x.ben), v:S(x.vi_du, 80)}).filter(x => x && x.k && x.l),
     note:S(o.luu_y, 600), meo, nguon, ai:true, tu:'gemini', ngay};
 }
-window.HG = {MAU, doc};
+/* Câu trả lời bổ sung: {"bo_sung": true, "giay_to": [...]} → ghép vào hồ sơ đã lưu (dạng thô) theo tên giấy */
+const nmz = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff]/g, '');
+function laBoSung(text){ let o; try { o = layJson(text); } catch(e){ return null; } return o && (o.bo_sung || (!o.ten && Array.isArray(o.giay_to))) ? o : null; }
+function ghep(raw, o){
+  const r = JSON.parse(JSON.stringify(raw)), d = r.d || (r.d = []); let n = 0;
+  for (const g of (Array.isArray(o.giay_to) ? o.giay_to : [])){
+    const k = nmz(g && g.ten); if (!k) continue;
+    let i = d.findIndex(x => nmz(x[0]) === k); if (i < 0) i = d.findIndex(x => nmz(x[0]).includes(k) || k.includes(nmz(x[0])));
+    if (i < 0){ d.push([S(g.ten, 120), S(g.lay_o, 40), S(g.ghi_chu, 250), ben(g.ben), '', '', [], '', []]); i = d.length - 1; }
+    const x = d[i]; while (x.length < 9) x.push(x.length === 6 || x.length === 8 ? [] : '');
+    if (url(g.link)){ x[4] = url(g.link); x[7] = ''; }
+    if (typeof g.van_ban === 'string' && g.van_ban.trim()) x[5] = g.van_ban.replace(/\r/g, '').trim().slice(0, 3000);
+    const cd = (Array.isArray(g.cach_dien) ? g.cach_dien : []).map(c => c && [S(c.o, 80), S(c.ghi, 250), khoa(c.khoa)]).filter(c => c && c[0]); if (cd.length) x[6] = cd;
+    const cl = lay(g.cach_lay); if (cl.length) x[8] = cl;
+    if (g.ghi_chu) x[2] = S(g.ghi_chu, 250); if (ben(g.ben)) x[3] = ben(g.ben);
+    n++;
+  }
+  (Array.isArray(o.thong_tin) ? o.thong_tin : []).forEach(t => { const k = khoa(t && t.khoa); if (k && !(r.tt || (r.tt = [])).some(y => y.k === k)) r.tt.push({k, l:S(t.nhan, 80) || k, b:ben(t.ben), v:S(t.vi_du, 80)}); });
+  r.kiem = ''; return {raw:r, n};
+}
+window.HG = {MAU, doc, laBoSung, ghep};
 })();

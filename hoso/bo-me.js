@@ -37,7 +37,7 @@ const blank = () => ({date:'', kan:'hanoi', pay:'me', apply:'', invitees:[],
 
 /* ---------- Suy ra từ dữ liệu ---------- */
 /* Người được mời lấy từ tab Người nhà (hoso.js gắn vào S._apps, người mời vào S.inv) */
-const apps = S => S._apps || [];
+const apps = S => (S._apps && S._apps.length) ? S._apps : [Object.assign(person(), {k:'_', rel:'other', nh:'Người sang (chưa chọn ở Người nhà)'})]; // chưa chọn người sang: dùng người trống để trang vẫn mở được
 const pOf = (S, k) => typeof k === 'object' && k ? k : (apps(S).find(x => x.k === k) || apps(S)[0] || {rel:'other'});
 const sp = S => S.inv && S.inv.sex === '女' ? 'f' : 'm';
 const REL_JP = {f:'父', m:'母', sib:'兄弟姉妹', sp:'配偶者', kid:'子', other:'親族'};
@@ -107,7 +107,7 @@ function schedule(S){
 const dateCells = (d, rs) => { const p = parts(d); return p ? [{r:rs[0], t:String(p.y - 2018)}, {r:rs[1], t:String(p.m)}, {r:rs[2], t:String(p.d)}] : []; };
 const birthCells = (b, at, rs) => { const p = parts(b); return p ? [{r:rs[0], t:String(p.y)}, {r:rs[1], t:String(p.m)}, {r:rs[2], t:String(p.d)}, {r:rs[3], t:age(b, at)}] : []; };
 const zipCells = (z, rs) => { const m = /^(\d{3})-?(\d{4})$/.exec(String(z || '').trim()); return m ? [{r:rs[0], t:m[1]}, {r:rs[1], t:m[2]}] : []; };
-const ap0 = S => apps(S)[0];
+const ap0 = S => apps(S)[0] || person(); // chưa chọn người sang thì dùng người trống, tránh lỗi
 const more = S => apps(S).length > 1 ? String(apps(S).length - 1) : '';
 const appJob = (p, i) => (find(APP_JOBS, p.job) || [])[i] || '';
 

@@ -149,13 +149,13 @@ const inp = (path, ph, type) => `<input class="inp" data-in="${path}" type="${ty
 const chips = (path, opts, multi) => `<div class="chips">${opts.map(([v, l]) => { const cur = get(path), on = multi ? (cur || []).includes(v) : cur === v; return `<button type="button" class="chip" data-chip="${path}" data-v="${esc(v)}" ${multi ? 'data-multi="1"' : ''} aria-pressed="${on}">${esc(l)}</button>`; }).join('')}</div>`;
 const fld = (label, html, help) => `<div class="fld"><label>${label}</label>${help ? `<div class="h">${help}</div>` : ''}${html}</div>`;
 function vInfo(){
-  const D = HV.data, me = D.people.find(p => p.me), others = D.people.filter(p => !p.me), sel = new Set((S.invitees || []).map(String)), L = P.letter(S);
+  const D = HV.data, me = D.people.find(p => p.me), others = D.people.filter(p => !p.me), chosen = new Set((S.invitees || []).map(String)), L = P.letter(S);
   const meMiss = me ? HP.missing('shinsei', me).concat(HP.missing('hosho', me)).filter((x, i, a) => a.indexOf(x) === i) : ['tất cả'];
-  const pick = others.map(p => `<button type="button" class="chip" data-inv="${p.id}" aria-pressed="${sel.has(String(p.id))}">${esc(p.nh)} <span class="muted">${esc(p.v.ten || 'chưa có tên')}</span></button>`).join('');
+  const pick = others.map(p => `<button type="button" class="chip" data-inv="${p.id}" aria-pressed="${chosen.has(String(p.id))}">${esc(p.nh)} <span class="muted">${esc(p.v.ten || 'chưa có tên')}</span></button>`).join('');
   return hero() + `<section class="card grp"><h2>Người mời và người được mời</h2><p>Thông tin từng người nhập ở tab <a href="./#nha">Người nhà</a> (nhập một lần, dùng cho mọi hồ sơ). Mỗi lần mời, chọn lại người được mời ở đây.</p>
     ${fld('Người mời', `<div class="derived">${esc(me ? me.nh : 'Tôi')}: <b>${esc((me && me.v.ten) || 'chưa nhập')}</b>${meMiss.length ? ` · còn thiếu: ${esc(meMiss.join(', '))} · <a href="./#nha">trả lời</a>` : ' · đủ thông tin'}</div>`)}
     ${fld('Người được mời (chọn một hoặc nhiều người)', others.length ? `<div class="chips">${pick}</div>` : '<div class="note">Chưa có ai trong Người nhà. <a href="./#nha">Thêm người</a>.</div>')}
-    ${P.apps(S).map(p => { const raw = D.people.find(x => String(x.id) === p.k), m = HP.missing('shinsei', raw).concat(HP.missing('shohei', raw)).filter((x, i, a) => a.indexOf(x) === i);
+    ${P.apps(S).map(p => { const raw = D.people.find(x => String(x.id) === p.k); if (!raw) return ''; const m = HP.missing('shinsei', raw).concat(HP.missing('shohei', raw)).filter((x, i, a) => a.indexOf(x) === i);
       return m.length ? `<div class="note">${esc(p.nh)} còn thiếu ${m.length} câu: ${esc(m.join(', '))}. <a href="./#nha">Trả lời</a></div>` : ''; }).join('')}</section>
     <section class="card grp"><h2>Chuyến đi</h2>
     ${fld('Ai trả chi phí chuyến đi?', chips('pay', [['me','Tôi (người mời) trả'],['self','Người sang tự trả']]), 'Bạn trả: cần thêm thư bảo lãnh 身元保証書 và giấy tờ thu nhập của bạn.')}

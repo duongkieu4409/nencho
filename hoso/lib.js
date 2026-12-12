@@ -88,12 +88,12 @@ window.HL.nhan = function(o){
     const top = []; b.forEach((v, i) => { if (/^\s*↳/.test(v) && top.length) top[top.length - 1].t += ' ' + v; else top.push({i, t:v}); });
     for (const x of top){ const g = HL.doanBen(x.t); if (g) b[x.i] = '[' + g + '] ' + b[x.i]; }
   }
-  const d = (Array.isArray(o.d) ? o.d : []).map(v => { let a = Array.isArray(v) ? [S(v[0]), S(v[1], 120), S(v[2]), S(v[3], 10), /^https?:\/\//.test(S(v[4])) ? S(v[4], 500) : '', S(v[5], 3000), Array.isArray(v[6]) ? v[6].filter(Array.isArray).map(c => [S(c[0], 80), S(c[1], 250), S(c[2], 40)]) : []] : [S(v), '', '', '', '', '', []];
+  const d = (Array.isArray(o.d) ? o.d : []).map(v => { let a = Array.isArray(v) ? [S(v[0]), S(v[1], 120), S(v[2]), S(v[3], 10), /^https?:\/\//.test(S(v[4])) ? S(v[4], 500) : '', S(v[5], 3000), Array.isArray(v[6]) ? v[6].filter(Array.isArray).map(c => [S(c[0], 80), S(c[1], 250), S(c[2], 40)]) : [], /^https?:\/\//.test(S(v[7])) ? S(v[7], 500) : '', Array.isArray(v[8]) ? v[8].map(t => S(t, 250)).filter(Boolean) : []] : [S(v), '', '', '', '', '', [], '', []];
     if (/^nơi khác$/i.test(a[1])) a[1] = '';
-    if (!a[2] && a[0].includes(' — ')){ const i = a[0].indexOf(' — '); a = [a[0].slice(0, i), a[1], a[0].slice(i + 3), a[3] || '', a[4] || '', a[5] || '', a[6] || []]; }
+    if (!a[2] && a[0].includes(' — ')){ const i = a[0].indexOf(' — '); a = [a[0].slice(0, i), a[1], a[0].slice(i + 3), a[3] || '', a[4] || '', a[5] || '', a[6] || [], a[7] || '', a[8] || []]; }
     if (o.ai && !a[3]) a[3] = HL.doanBen(a.join(' ')); return a; }).filter(v => v[0]).slice(0, 40);
   const src = (Array.isArray(o.nguon) ? o.nguon : Array.isArray(o.src) ? o.src : []).map(v => v && ({t:S(v.t, 120) || 'Nguồn', u:url(v.u)})).filter(v => v && v.u).slice(0, 10);
   return {n, jp:S(o.jp, 120), cat:HL.nhom(S(o.cat, 40), n + ' ' + S(o.jp)), noi:S(o.noi) || 'Kiểm tra lại với nơi nộp', tg:S(o.tg) || 'Kiểm tra lại với nơi nộp', st:S(o.st, 30), note, meo, tu:S(o.tu, 10),
-    b:b.length ? b : ['Kiểm tra lại với nơi nộp'], d, src, nguon:src, ai:!!o.ai, ngay:S(o.ngay, 20), kind:o.ai ? 'ai' : 'free', go:'',
+    b:b.length ? b : ['Kiểm tra lại với nơi nộp'], d, src, nguon:src, ai:!!o.ai, ngay:S(o.ngay, 20), kiem:S(o.kiem, 20), kind:o.ai ? 'ai' : 'free', go:'',
     tt:(Array.isArray(o.tt) ? o.tt : []).filter(x => x && x.k).map(x => ({k:S(x.k, 40), l:S(x.l, 80) || x.k, b:S(x.b, 10), v:S(x.v, 80)})).slice(0, 60)};
 };
