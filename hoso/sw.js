@@ -1,0 +1,13 @@
+/* Service worker riêng của Bộ hồ sơ (phạm vi thư mục hoso/). Có mạng: lấy bản mới; mất mạng: dùng bản đã lưu. */
+const VERSION = 'hoso-v1';
+const CORE = ['./', './index.html', './bo-me.html', './hoso.css', './hoso.js', './bo-me.js', './vendor/pdf-lib.min.js',
+  './forms/shohei.pdf', './forms/taizai.pdf', './forms/hosho.pdf', './forms/meibo.pdf', './forms/shinsei.pdf',
+  './forms/shohei.jpg', './forms/taizai.jpg', './forms/hosho.jpg', './forms/meibo.jpg', './forms/shinsei-1.jpg', './forms/shinsei-2.jpg'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('hoso-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+const fresh = req => fetch(req, {cache:'no-cache'}).then(r => { if (r.ok){ const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); } return r; });
+self.addEventListener('fetch', e => {
+  const req = e.request; if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin === location.origin) e.respondWith(fresh(req).catch(() => caches.match(req, {ignoreSearch:true})));
+});

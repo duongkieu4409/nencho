@@ -499,3 +499,11 @@ b,strong{font-weight:600}
 .mark{fill:rgba(224,90,43,.16);stroke:#E05A2B}.markn{fill:#E05A2B}
 .lb-how li i{color:#0E0F13}
 .write .sample b{color:var(--ink-3);font-style:italic;opacity:.85}
+
+/* Hàng tab lớn (Hành chính · Bộ hồ sơ) */
+.bt{display:flex;gap:8px;margin:0 0 12px}
+.bt a{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 18px;border-radius:999px;font-weight:600;text-decoration:none!important;background:var(--surface);color:var(--ink-2)!important;box-shadow:0 0 0 1px var(--line)}
+.bt a.on{background:var(--accent,#F2F0EA);color:#0E0F13!important;box-shadow:none}
+.bt a:not(.on):hover{box-shadow:0 0 0 1.5px var(--line-2)}
+@media (max-width:600px){.bt a{flex:1}}
+@media print{.bt{display:none!important}}

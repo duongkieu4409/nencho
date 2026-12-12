@@ -13,6 +13,7 @@ Web app giúp người Việt tại Nhật làm các thủ tục thường gặp
 - Luật làm thêm theo từng loại visa (fukugyo.html) · Chuyển cơ sở làm việc, báo 入管 trong 14 ngày (shozoku.html)
 - Đời sống (doisong.html): chuyển nhà (hikkoshi.html), bảo hiểm khi nghỉ việc (taishoku.html), rút tiền lương hưu 脱退一時金 (nenkin.html), thuế cư trú 住民税 (juminzei.html), sinh con ở Nhật (shussan.html)
 - Visa thăm thân: điền 招へい理由書, 滞在予定表, 身元保証書, 査証申請書 trên mẫu 外務省
+- Bộ hồ sơ (hoso/): phần độc lập, không dùng chung code hay dữ liệu với phần Hành chính. Thủ tục đầu tiên: bố mẹ sang Nhật giúp chăm con (bo-me.html). Nhập thông tin một lần, web điền 招へい理由書, 滞在予定表, 身元保証書, 申請人名簿, 査証申請書 ra PDF ngay trên máy (pdf-lib, giấy phép MIT trong hoso/vendor)
 - Sửa trang: sửa dữ liệu trong tools/build.py rồi chạy `python3 tools/build.py`
 - Nút “Hỏi đáp” trên mọi trang: kho câu hỏi soạn sẵn có nguồn, chạy trên máy, không gửi dữ liệu (assets/faq-data.js, assets/faq.js)
 

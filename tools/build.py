@@ -46,9 +46,13 @@ def groups_of(href):
     base = href.split('?')[0]
     return [g for g, d in G.items() if any(P[k][0].split('?')[0] == base for _, ks in d[4] for k in ks)]
 
+# Hàng tab lớn trên cùng. Thêm phần lớn mới: thêm 1 dòng vào BIG.
+BIG = [('Hành chính', './', 'hanhchinh'), ('Bộ hồ sơ', 'hoso/', 'hoso')]
+def bigbar(cur='hanhchinh'):
+    return '<nav class="bt no-print" aria-label="Phần lớn">' + ''.join(f'<a href="{h}"{" class=\"on\" aria-current=\"page\"" if k == cur else ""}>{E(n)}</a>' for n, h, k in BIG) + '</nav>'
 def tabbar():
     t = '<a href="./" data-g="home"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></i>Trang chủ</a>' + ''.join(f'<a href="{FILE[g]}" data-g="{g}"><i>{d[0]}</i>{d[1]}</a>' for g, d in G.items())
-    return f'<nav class="mt no-print" aria-label="Nhóm thủ tục">{t}</nav>'
+    return bigbar() + f'<nav class="mt no-print" aria-label="Nhóm thủ tục">{t}</nav>'
 
 def card(k, subs='', label=''):
     h, ic, t, j, d, kind = P[k]
@@ -94,6 +98,7 @@ s = open('nenmatsu.html').read()
 css = open('assets/app.css').read(); tcss = css[css.index('/* Tab chính / tab phụ */'):]
 s = re.sub(r'\n/\* Tab chính / tab phụ \*/.*?(?=</style>)', '', s, count=1, flags=re.S)
 s = s.replace('</style>', '\n' + tcss + '\n</style>', 1)
+s = re.sub(r'<nav class="bt no-print".*?</nav>', '', s, flags=re.S)
 s = re.sub(r'<nav class="mt no-print".*?</nav>\n?', '', s, flags=re.S)
 s = s.replace('</header>', '</header>\n' + tabbar() + '\n', 1)
 s = re.sub(r'<body([^>]*)>', lambda m: m.group(0) if 'data-p=' in m.group(0) else f'<body{m.group(1)} data-p="nenmatsu" data-in="{" ".join(sorted(groups_of("nenmatsu.html"), key=lambda g: g != MAIN["nenmatsu"]))}">', s, count=1)
