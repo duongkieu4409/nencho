@@ -8,28 +8,35 @@ const view = () => (location.hash.slice(1) || 'lib').split('?')[0];
 const app = $('#app');
 
 /* ================= CÁC BỘ HỒ SƠ ================= */
-let lc = 'Tất cả', ls = 0, lq = '';
+let lc = 'Tất cả', ls = 0, lq = '', aiBusy = false, aiErr = '';
+/* Hồ sơ AI tìm: lưu không mã hoá vì không có thông tin cá nhân. */
+const AIK = 'bhs-ai-dos';
+const aiRaw = () => { try { const a = JSON.parse(localStorage.getItem(AIK) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } };
+const ALL = () => HL.DOS.concat(aiRaw().map(HL.nhan).filter(Boolean));
 function vLib(){
-  const q = nm(lq), L = HL.DOS.map((x, i) => [x, i]).filter(([x]) => (lc === 'Tất cả' || x.cat === lc) && (!q || nm(x.n + ' ' + x.jp + ' ' + x.cat).includes(q)));
+  const DS = ALL(); if (ls >= DS.length) ls = 0;
+  const q = nm(lq), L = DS.map((x, i) => [x, i]).filter(([x]) => (lc === 'Tất cả' || x.cat === lc) && (!q || nm(x.n + ' ' + x.jp + ' ' + x.cat).includes(q)));
   if (L.length && !L.some(([, i]) => i === ls)) ls = L[0][1];
-  const x = HL.DOS[ls];
+  const x = DS[ls];
+  const aiB = q && !L.length && window.AITim ? `<button class="li new" data-act="aitim"${aiBusy ? ' disabled' : ''}><b>${aiBusy ? 'Đang tìm trên mạng… khoảng 10–20 giây' : `AI tìm thủ tục "${esc(lq.trim())}" trên mạng`}</b><span></span><small>${aiErr ? esc(aiErr) : 'Chỉ gửi tên thủ tục, không gửi thông tin người nhà.'}</small></button>` : '';
   return `<nav class="sub2" aria-label="Bộ hồ sơ"><a class="on" href="#lib">Các bộ hồ sơ</a><a href="#nha">Người nhà</a></nav>
   <div class="libs"><div class="nl"><div class="hd"><b>Bạn muốn làm hồ sơ gì?</b></div>
     <input id="lq" class="lq" placeholder="Ví dụ: gia hạn visa, vĩnh trú, đón vợ sang" autocomplete="off" value="${esc(lq)}" aria-label="Tìm hồ sơ">
     <div class="chips2 lcat">${HL.CATS.map(c => `<button data-c2="${esc(c)}" class="${c === lc ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
-    <div>${L.map(([y, i]) => `<button class="li${i === ls ? ' on' : ''}" data-ls="${i}"><b>${esc(y.n)}</b>${y.st ? `<span class="src">${esc(y.st)}</span>` : '<span></span>'}<small>${esc(y.jp)} · ${y.d.length} giấy</small></button>`).join('') || '<p class="small" style="padding:8px">Không thấy hồ sơ khớp.</p>'}
-    <button class="li new" data-ls="-1"><b>+ Tự tạo bộ hồ sơ khác${lq ? ` "${esc(lq)}"` : ''}</b><span></span><small>Chưa có hướng dẫn sẵn: bạn tự ghi bước và giấy tờ trong Kế hoạch</small></button></div></div>
-  <div class="grp"><div class="gh"><h2>${esc(x.n)}</h2>${x.st ? `<span class="src">${esc(x.st)}</span>` : ''}</div><p class="gsub">${esc(x.jp)} · ${esc(x.cat)}</p>
+    <div>${L.map(([y, i]) => `<button class="li${i === ls ? ' on' : ''}" data-ls="${i}"><b>${esc(y.n)}${y.ai ? ' <span class="aitag">AI tìm</span>' : ''}</b>${y.st ? `<span class="src">${esc(y.st)}</span>` : '<span></span>'}<small>${esc(y.jp)} · ${y.d.length} giấy</small></button>`).join('') || '<p class="small" style="padding:8px">Không thấy hồ sơ khớp.</p>'}
+    <button class="li new" data-ls="-1"><b>+ Tự tạo bộ hồ sơ khác${lq ? ` "${esc(lq)}"` : ''}</b><span></span><small>Chưa có hướng dẫn sẵn: bạn tự ghi bước và giấy tờ trong Kế hoạch</small></button>${aiB}</div></div>
+  <div class="grp"><div class="gh"><h2>${esc(x.n)}</h2>${x.ai ? '<span class="aitag">AI tìm</span>' : ''}${x.st ? `<span class="src">${esc(x.st)}</span>` : ''}</div><p class="gsub">${esc(x.jp)} · ${esc(x.cat)}</p>
     <div class="kv3"><div><small>Nộp ở</small><b>${esc(x.noi)}</b></div><div><small>Thời gian</small><b>${esc(x.tg)}</b></div><div><small>Giấy tờ</small><b>${x.d.length} giấy</b></div></div>
     <h3>Các bước</h3><ol class="stps">${x.b.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-    <h3>Giấy tờ cần có</h3><div class="dlist">${x.d.map(([a, s]) => `<div><span>${esc(a)}</span><span class="tg3${s.startsWith('Web') ? ' w' : ''}">${esc(s)}</span></div>`).join('')}</div>
+    <h3>Giấy tờ cần có</h3><div class="dlist">${x.d.map(([a, s]) => `<div><span>${esc(a)}</span><span class="tg3${String(s).startsWith('Web') ? ' w' : ''}">${esc(s)}</span></div>`).join('')}</div>
     ${x.note ? `<p class="warn2" style="margin-top:12px">${esc(x.note)}</p>` : ''}
-    <p class="src2">Nguồn: ${x.src.map(s => `<a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}</p>
-    <div class="dl"><a class="btn pri" href="${x.go}">${x.kind === 'visit' ? 'Bắt đầu hồ sơ này' : 'Xem hướng dẫn chi tiết'}</a><button class="btn" data-plan="${ls}">Thêm vào Kế hoạch</button>${x.kind === 'visit' ? '<a class="btn" href="#nha">Chọn người nhà để điền</a>' : ''}</div></div></div>`;
+    ${x.src.length ? `<p class="src2">Nguồn: ${x.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.t)}</a>`).join(' · ')}</p>` : ''}
+    ${x.ai ? `<p class="small">AI tìm ngày ${esc(x.ngay || '?')}. Bấm vào nguồn để đối chiếu trước khi nộp.</p>` : ''}
+    <div class="dl">${x.go ? `<a class="btn pri" href="${x.go}">${x.kind === 'visit' ? 'Bắt đầu hồ sơ này' : 'Xem hướng dẫn chi tiết'}</a>` : `<button class="btn pri" data-plan="${ls}">Bắt đầu hồ sơ này</button>`}<button class="btn" data-plan="${ls}">Thêm vào Kế hoạch</button>${x.kind === 'visit' || x.ai ? '<a class="btn" href="#nha">Chọn người nhà để điền</a>' : ''}${x.ai ? '<button class="btn" data-act="aidel">Xoá hồ sơ AI này</button>' : ''}</div></div></div>`;
 }
 const T = (t, c = [], o = {}) => ({t, d:o.d || '', g:o.g || '', ok:!!o.ok, open:!!o.o, c});
 function addPlanFrom(i){
-  const x = HL.DOS[i], id = Date.now(), gi = Math.max(0, x.b.findIndex(s => /giấy/i.test(s)));
+  const x = ALL()[i], id = Date.now(), gi = Math.max(0, x.b.findIndex(s => /giấy/i.test(s)));
   D().plan.unshift({id, t:x.n, k:x.kind, items:x.b.map((s, j) => T(s, j === gi ? x.d.map(([a, s2]) => T(a, [], {g:s2})) : [], {o:j === gi}))});
   HV.save(); cur = id; location.hash = '#plan';
 }
@@ -175,10 +182,11 @@ document.addEventListener('hv-open', () => {
   const d = D(); if (d.legacyBome && !d.people.length){ d.people = HP.fromLegacy(d.legacyBome); d.cases.bome = Object.assign({}, d.legacyBome, {invitees:d.people.filter(p => !p.me).map(p => p.id)}); delete d.legacyBome; HV.save(); }
   render();
 });
+document.addEventListener('aitim-san-sang', () => { if (HV.unlocked && view() === 'lib') render(); });
 document.addEventListener('hv-lock', () => { app.innerHTML = ''; });
 app.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'lq'){ lq = t.value; const q = nm(lq), f = HL.DOS.findIndex(x => nm(x.n + ' ' + x.jp).includes(q)); if (q && f >= 0) ls = f; const pos = t.selectionStart; render(); const n = $('#lq'); n.focus(); n.setSelectionRange(pos, pos); return; }
+  if (t.id === 'lq'){ lq = t.value; aiErr = ''; const q = nm(lq), f = ALL().findIndex(x => nm(x.n + ' ' + x.jp).includes(q)); if (q && f >= 0) ls = f; const pos = t.selectionStart; render(); const n = $('#lq'); n.focus(); n.setSelectionRange(pos, pos); return; }
   if (t.id === 'pnh'){ per().nh = t.textContent.trim() || 'Không tên'; HV.save(); return; }
   if (t.id === 'qa' && HP.qsOf(per())[curI][0] === 'zip') zipHint(t.value);
   if (view() === 'plan'){ const n = note(), ep = t.dataset.e; if (!n) return;
@@ -221,6 +229,12 @@ app.addEventListener('click', async e => {
   if (act === 'wipe'){ if (confirm('Xoá toàn bộ thông tin người nhà và kế hoạch trên máy này? Không lấy lại được.') && confirm('Xác nhận lần nữa: xoá hết?')) HV.wipe(); return; }
   if (act === 'addpk'){ try { await HV.addPasskey(); render(); } catch(err){ alert('Chưa thêm được Face ID: máy hoặc trình duyệt chưa hỗ trợ, hoặc đã huỷ.'); } return; }
   if (v === 'lib'){
+    if (act === 'aitim' && window.AITim && !aiBusy){ const q0 = lq.trim(); aiBusy = true; aiErr = ''; render();
+      try { const o = HL.nhan(Object.assign({}, await window.AITim.tim(q0), {ai:true})); if (!o) throw new Error('Kết quả AI không đúng định dạng, thử lại sau.');
+        const a = aiRaw().filter(y => nm(y.n) !== nm(o.n)); a.unshift(o); localStorage.setItem(AIK, JSON.stringify(a)); lq = ''; lc = 'Tất cả'; ls = HL.DOS.length; }
+      catch(err){ aiErr = (err && err.message) || 'Không tìm được, thử lại sau.'; }
+      aiBusy = false; render(); return; }
+    if (act === 'aidel'){ const x = ALL()[ls]; if (x && x.ai && confirm('Xoá hồ sơ "' + x.n + '"?')){ localStorage.setItem(AIK, JSON.stringify(aiRaw().filter(y => nm(y.n) !== nm(x.n)))); ls = 0; render(); } return; }
     const c = t.closest('[data-c2]'); if (c){ lc = c.dataset.c2; render(); return; }
     const l = t.closest('[data-ls]'); if (l){ const i = +l.dataset.ls; if (i < 0){ const id = Date.now(); D().plan.unshift({id, t:lq.trim() || 'Bộ hồ sơ mới', k:'free', items:[T('Bước 1', [T('Giấy tờ cần có')], {o:1})]}); HV.save(); cur = id; location.hash = '#plan'; return; } ls = i; render(); return; }
     const pl = t.closest('[data-plan]'); if (pl){ addPlanFrom(+pl.dataset.plan); return; }

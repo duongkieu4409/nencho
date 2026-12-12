@@ -249,10 +249,25 @@ function settingsModal(){
   m.innerHTML = `<div class="mbox"><h2>Cài đặt</h2><p>Chọn giao diện cho cả web. Lưu trên máy bạn.</p>
     <div class="thm"><button data-theme-pick="1"><div class="pv pv1"><i></i><i></i><i></i></div><b>1. Dark Bento</b><small>Tối, phẳng, viền mảnh</small></button>
     <button data-theme-pick="2"><div class="pv pv2"><i></i><i></i><i></i></div><b>2. Apple Glass</b><small>Kính mờ, nền nhiều màu</small></button></div>
+    <div id="aiAcc"></div>
     <a class="mlink" href="./#bm">Bảo mật →</a><button class="mclose" data-close>Xong</button></div>`;
-  document.body.appendChild(m); setTheme(document.body.dataset.t);
-  m.addEventListener('click', e => { const t = e.target.closest('[data-theme-pick]'); if (t) setTheme(t.dataset.themePick); if (e.target === m || e.target.closest('[data-close]') || e.target.closest('a')) m.hidden = true; });
+  document.body.appendChild(m); setTheme(document.body.dataset.t); aiAcc();
+  m.addEventListener('click', e => { const t = e.target.closest('[data-theme-pick]'); if (t) setTheme(t.dataset.themePick);
+    if (e.target.closest('[data-ai-out]')){ window.AITim.dangXuat(); aiAcc(); return; }
+    if (e.target === m || e.target.closest('[data-close]') || e.target.closest('a')) m.hidden = true; });
+  m.addEventListener('submit', async e => { e.preventDefault(); const f = e.target, n = m.querySelector('#aiAcc .lerr'); if (!f.classList.contains('aif')) return;
+    n.textContent = 'Đang đăng nhập…'; try { await window.AITim.dangNhap(f.u.value.trim(), f.p.value); aiAcc(); } catch(err){ n.textContent = err.message || 'Chưa đăng nhập được.'; } });
 }
+/* Ô "Tài khoản AI tìm": chỉ hiện khi đã có ai-tim.js. Phần còn lại của web không cần đăng nhập. */
+function aiAcc(){
+  const b = $('#aiAcc'); if (!b) return; const A = window.AITim;
+  if (!A){ b.hidden = true; b.innerHTML = ''; return; }
+  b.hidden = false; const u = A.nguoiDung();
+  b.innerHTML = `<div class="aiacc"><b>Tài khoản AI tìm</b>` + (u
+    ? `<p class="small">Đang đăng nhập: ${esc(u)}</p><button class="btn" data-ai-out>Đăng xuất</button>`
+    : `<p class="small">Chỉ cần khi muốn AI tìm thủ tục chưa có trong danh sách.</p><form class="aif"><input name="u" autocomplete="username" placeholder="Tên đăng nhập" aria-label="Tên đăng nhập" required><input name="p" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu" required><button class="btn pri">Đăng nhập</button></form><div class="lerr" role="status"></div>`) + '</div>';
+}
+document.addEventListener('aitim-san-sang', aiAcc);
 document.addEventListener('click', e => { if (e.target.closest('#gear')) settingsModal(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('#setModal')) $('#setModal').hidden = true; });
 

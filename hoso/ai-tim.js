@@ -1,0 +1,30 @@
+// Nối web với máy chủ AI tìm. Chỉ gửi tên thủ tục và mã đăng nhập.
+(() => {
+  const API = 'https://ai-tim.duongkieu4409.workers.dev';
+  const K = 'bhs-ai-token', KU = 'bhs-ai-user';
+  async function call(path, body, token) {
+    let r;
+    try {
+      r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) });
+    } catch { throw new Error('Không có mạng hoặc máy chủ AI đang bận.'); }
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && token) { localStorage.removeItem(K); localStorage.removeItem(KU); }
+    if (!r.ok) throw new Error(j.loi || 'Không tìm được, thử lại sau.');
+    return j;
+  }
+  window.AITim = {
+    nguoiDung: () => localStorage.getItem(KU),
+    async dangNhap(u, p) {
+      const j = await call('/login', { u, p });
+      localStorage.setItem(K, j.token); localStorage.setItem(KU, j.u);
+      return j.u;
+    },
+    dangXuat() { localStorage.removeItem(K); localStorage.removeItem(KU); },
+    async tim(q) {
+      const t = localStorage.getItem(K);
+      if (!t) throw new Error('Cần đăng nhập tài khoản AI tìm trong Cài đặt.');
+      return call('/tim', { q }, t);
+    },
+  };
+  document.dispatchEvent(new Event('aitim-san-sang'));
+})();

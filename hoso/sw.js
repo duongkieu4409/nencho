@@ -1,6 +1,6 @@
 /* Service worker riêng của Bộ hồ sơ (phạm vi thư mục hoso/). Có mạng: lấy bản mới; mất mạng: dùng bản đã lưu. */
-const VERSION = 'hoso-v2';
-const CORE = ['./', './index.html', './bo-me.html', './hoso.css', './core.js', './people.js', './lib.js', './app.js', './hoso.js', './bo-me.js', './vendor/pdf-lib.min.js', './vendor/jsQR.js',
+const VERSION = 'hoso-v3';
+const CORE = ['./', './index.html', './bo-me.html', './hoso.css', './core.js', './ai-tim.js', './people.js', './lib.js', './app.js', './hoso.js', './bo-me.js', './vendor/pdf-lib.min.js', './vendor/jsQR.js',
   './fonts/be-vietnam-pro-latin-400-normal.woff2', './fonts/be-vietnam-pro-latin-600-normal.woff2', './fonts/be-vietnam-pro-latin-700-normal.woff2',
   './fonts/be-vietnam-pro-vietnamese-400-normal.woff2', './fonts/be-vietnam-pro-vietnamese-600-normal.woff2', './fonts/be-vietnam-pro-vietnamese-700-normal.woff2',
   './forms/shohei.pdf', './forms/taizai.pdf', './forms/hosho.pdf', './forms/meibo.pdf', './forms/shinsei.pdf',

@@ -51,3 +51,17 @@ window.HL = {
   SUG:{birth:['Hộ chiếu Việt Nam cho con (ĐSQ)', '出産育児一時金', 'Mời bố mẹ sang giúp'], visit:['Xin 住民票, 課税証明書', 'Gửi EMS giấy tờ về Việt Nam', 'Mua bảo hiểm du lịch cho người sang'], free:[]},
 };
 })();
+
+/* Nhận một hồ sơ theo định dạng DOS {n, jp, cat, noi, tg, st?, b:[bước], d:[[giấy, nguồn]], nguon?:[{t,u}], ai?, ngay?}.
+   Dùng cho hồ sơ AI tìm; kiểm tra kiểu và chỉ giữ link http(s). Sai định dạng thì trả null. */
+window.HL.nhan = function(o){
+  if (!o || typeof o !== 'object') return null;
+  const S = (v, n = 300) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  const url = u => { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch(e){ return ''; } };
+  const n = S(o.n, 120); if (!n) return null;
+  const b = (Array.isArray(o.b) ? o.b : []).map(v => S(v)).filter(Boolean).slice(0, 30);
+  const d = (Array.isArray(o.d) ? o.d : []).map(v => Array.isArray(v) ? [S(v[0]), S(v[1], 120)] : [S(v), '']).filter(v => v[0]).slice(0, 40);
+  const src = (Array.isArray(o.nguon) ? o.nguon : Array.isArray(o.src) ? o.src : []).map(v => v && ({t:S(v.t, 120) || 'Nguồn', u:url(v.u)})).filter(v => v && v.u).slice(0, 10);
+  return {n, jp:S(o.jp, 120), cat:S(o.cat, 40) || 'Khác', noi:S(o.noi) || 'Kiểm tra lại với nơi nộp', tg:S(o.tg) || 'Kiểm tra lại với nơi nộp', st:S(o.st, 30),
+    b:b.length ? b : ['Kiểm tra lại với nơi nộp'], d, src, nguon:src, ai:!!o.ai, ngay:S(o.ngay, 20), kind:o.ai ? 'ai' : 'free', go:''};
+};

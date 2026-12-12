@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ai-tim.duongkieu4409.workers.dev blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
@@ -10,7 +10,7 @@
 <meta name="description" content="Bộ hồ sơ cho từng việc: giấy tờ kèm nguồn chính thức, thông tin người nhà nhập một lần, kế hoạch nhiều tầng. Dữ liệu mã hoá, chỉ trên máy bạn.">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="hoso.css?v=1797054296">
+<link rel="stylesheet" href="hoso.css?v=1797054694">
 </head>
 <body data-t="1">
 <div class="wrap">
@@ -18,10 +18,11 @@
   <main id="app" aria-live="polite"></main>
 </div>
 <div id="printArea"></div>
-<script src="core.js?v=1797054296"></script>
-<script src="people.js?v=1797054296"></script>
-<script src="lib.js?v=1797054296"></script>
-<script src="vendor/jsQR.js?v=1797054296"></script>
-<script src="app.js?v=1797054296"></script>
+<script src="ai-tim.js" defer></script>
+<script src="core.js?v=1797054694"></script>
+<script src="people.js?v=1797054694"></script>
+<script src="lib.js?v=1797054694"></script>
+<script src="vendor/jsQR.js?v=1797054694"></script>
+<script src="app.js?v=1797054694"></script>
 </body>
 </html>
