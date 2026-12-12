@@ -56,12 +56,21 @@ window.HL = {
    Dùng cho hồ sơ AI tìm; kiểm tra kiểu và chỉ giữ link http(s). Sai định dạng thì trả null. */
 window.HL.nhan = function(o){
   if (!o || typeof o !== 'object') return null;
-  const S = (v, n = 300) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  const S = (v, n = 300) => typeof v === 'string' ? v.replace(/\(theo video Vn\)/g, '(theo video)').trim().slice(0, n) : '';
   const url = u => { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch(e){ return ''; } };
   const n = S(o.n, 120); if (!n) return null;
-  const b = (Array.isArray(o.b) ? o.b : []).map(v => S(v)).filter(Boolean).slice(0, 30);
-  const d = (Array.isArray(o.d) ? o.d : []).map(v => Array.isArray(v) ? [S(v[0]), S(v[1], 120)] : [S(v), '']).filter(v => v[0]).slice(0, 40);
+  let b = (Array.isArray(o.b) ? o.b : []).map(v => S(v)).filter(Boolean).slice(0, 30);
+  // hồ sơ AI bản cũ: "Lưu ý:" và "Mẹo theo video" nằm lẫn trong các bước, tên giấy tờ dính ghi chú sau " — "
+  let note = S(o.note, 600);
+  const meo = (Array.isArray(o.meo) ? o.meo : []).map(m => m && {m:S(m.m), khac:S(m.khac), s:Math.max(0, +m.s || 0), v:+m.v || 0, u:url(m.u)}).filter(m => m && m.m).slice(0, 10);
+  if (o.ai){
+    b = b.filter(v => { if (/^Lưu ý: /.test(v)){ note = (note ? note + ' ' : '') + v.slice(7); return false; }
+      const m = /^(?:Mẹo theo video V(\d+)|Video V(\d+)) \(phút (\d+):(\d+)\)(?: nói)?: ?(.*)$/.exec(v);
+      if (m){ meo.push({m:m[5], khac:'', v:+(m[1] || m[2]), s:+m[3] * 60 + +m[4], u:''}); return false; } return true; });
+  }
+  const d = (Array.isArray(o.d) ? o.d : []).map(v => { let a = Array.isArray(v) ? [S(v[0]), S(v[1], 120), S(v[2])] : [S(v), '', ''];
+    if (!a[2] && a[0].includes(' — ')){ const i = a[0].indexOf(' — '); a = [a[0].slice(0, i), a[1], a[0].slice(i + 3)]; } return a; }).filter(v => v[0]).slice(0, 40);
   const src = (Array.isArray(o.nguon) ? o.nguon : Array.isArray(o.src) ? o.src : []).map(v => v && ({t:S(v.t, 120) || 'Nguồn', u:url(v.u)})).filter(v => v && v.u).slice(0, 10);
-  return {n, jp:S(o.jp, 120), cat:S(o.cat, 40) || 'Khác', noi:S(o.noi) || 'Kiểm tra lại với nơi nộp', tg:S(o.tg) || 'Kiểm tra lại với nơi nộp', st:S(o.st, 30),
+  return {n, jp:S(o.jp, 120), cat:S(o.cat, 40) || 'Khác', noi:S(o.noi) || 'Kiểm tra lại với nơi nộp', tg:S(o.tg) || 'Kiểm tra lại với nơi nộp', st:S(o.st, 30), note, meo,
     b:b.length ? b : ['Kiểm tra lại với nơi nộp'], d, src, nguon:src, ai:!!o.ai, ngay:S(o.ngay, 20), kind:o.ai ? 'ai' : 'free', go:''};
 };
