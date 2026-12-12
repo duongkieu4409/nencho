@@ -18,14 +18,14 @@ function vLib(){
   const q = nm(lq), L = DS.map((x, i) => [x, i]).filter(([x]) => (lc === 'Tất cả' || x.cat === lc) && (!q || nm(x.n + ' ' + x.jp + ' ' + x.cat).includes(q)));
   if (L.length && !L.some(([, i]) => i === ls)) ls = L[0][1];
   const x = DS[ls];
-  const aiB = q && !L.length && window.AITim ? `<button class="li new" data-act="aitim"${aiBusy ? ' disabled' : ''}><b>${aiBusy ? 'Đang tìm trên mạng… khoảng 10–20 giây' : `AI tìm thủ tục "${esc(lq.trim())}" trên mạng`}</b><span></span><small>${aiErr ? esc(aiErr) : 'Chỉ gửi tên thủ tục, không gửi thông tin người nhà.'}</small></button>` : '';
+  const aiB = q && !L.length && window.AITim ? `<button class="li new" data-act="aitim"${aiBusy ? ' disabled' : ''}><b>${aiBusy ? 'Đang tìm trên mạng… khoảng 1 phút, đừng đóng trang' : `AI tìm thủ tục "${esc(lq.trim())}" trên mạng`}</b><span></span><small>${aiErr ? esc(aiErr) : 'Chỉ gửi tên thủ tục, không gửi thông tin người nhà.'}</small></button>` : '';
   return `<nav class="sub2" aria-label="Bộ hồ sơ"><a class="on" href="#lib">Các bộ hồ sơ</a><a href="#nha">Người nhà</a></nav>
   <div class="libs"><div class="nl"><div class="hd"><b>Bạn muốn làm hồ sơ gì?</b></div>
     <input id="lq" class="lq" placeholder="Ví dụ: gia hạn visa, vĩnh trú, đón vợ sang" autocomplete="off" value="${esc(lq)}" aria-label="Tìm hồ sơ">
     <div class="chips2 lcat">${HL.CATS.map(c => `<button data-c2="${esc(c)}" class="${c === lc ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
-    <div>${L.map(([y, i]) => `<button class="li${i === ls ? ' on' : ''}" data-ls="${i}"><b>${esc(y.n)}${y.ai ? ' <span class="aitag">AI tìm</span>' : ''}</b>${y.st ? `<span class="src">${esc(y.st)}</span>` : '<span></span>'}<small>${esc(y.jp)} · ${y.d.length} giấy</small></button>`).join('') || '<p class="small" style="padding:8px">Không thấy hồ sơ khớp.</p>'}
+    <div>${L.map(([y, i]) => `<button class="li${i === ls ? ' on' : ''}" data-ls="${i}"><b>${esc(y.n)}${y.ai ? ' <span class="aitag">AI tìm</span>' : ''}${y.ai && y.st ? ` <span class="aitag warn">${esc(y.st)}</span>` : ''}</b>${y.st && !y.ai ? `<span class="src">${esc(y.st)}</span>` : '<span></span>'}<small>${esc(y.jp)} · ${y.d.length} giấy</small></button>`).join('') || '<p class="small" style="padding:8px">Không thấy hồ sơ khớp.</p>'}
     <button class="li new" data-ls="-1"><b>+ Tự tạo bộ hồ sơ khác${lq ? ` "${esc(lq)}"` : ''}</b><span></span><small>Chưa có hướng dẫn sẵn: bạn tự ghi bước và giấy tờ trong Kế hoạch</small></button>${aiB}</div></div>
-  <div class="grp"><div class="gh"><h2>${esc(x.n)}</h2>${x.ai ? '<span class="aitag">AI tìm</span>' : ''}${x.st ? `<span class="src">${esc(x.st)}</span>` : ''}</div><p class="gsub">${esc(x.jp)} · ${esc(x.cat)}</p>
+  <div class="grp"><div class="gh"><h2>${esc(x.n)}</h2>${x.ai ? '<span class="aitag">AI tìm</span>' : ''}${x.st ? `<span class="${x.ai ? 'aitag warn' : 'src'}">${esc(x.st)}</span>` : ''}</div><p class="gsub">${esc(x.jp)} · ${esc(x.cat)}</p>
     <div class="kv3"><div><small>Nộp ở</small><b>${esc(x.noi)}</b></div><div><small>Thời gian</small><b>${esc(x.tg)}</b></div><div><small>Giấy tờ</small><b>${x.d.length} giấy</b></div></div>
     <h3>Các bước</h3><ol class="stps">${x.b.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
     <h3>Giấy tờ cần có</h3><div class="dlist">${x.d.map(([a, s]) => `<div><span>${esc(a)}</span><span class="tg3${String(s).startsWith('Web') ? ' w' : ''}">${esc(s)}</span></div>`).join('')}</div>

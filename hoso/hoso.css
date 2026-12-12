@@ -440,3 +440,4 @@ body[data-t="1"] .card{border:1px solid var(--line)}
 .aitag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:99px;background:var(--acc,#e9e3d3);color:var(--accink,#111);vertical-align:middle;margin-left:6px}
 .aiacc{margin:14px 0;padding:12px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px}
 .aif{display:grid;gap:8px;margin-top:8px}.aif input{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.15));background:transparent;color:inherit;font:inherit}
+.aitag.warn{background:#7a4a12;color:#ffe2b8}body[data-t='2'] .aitag.warn{background:rgba(255,170,60,.3);color:#fff}
