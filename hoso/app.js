@@ -184,9 +184,22 @@ document.addEventListener('hv-open', () => {
 });
 document.addEventListener('aitim-san-sang', () => { if (HV.unlocked && view() === 'lib') render(); });
 document.addEventListener('hv-lock', () => { app.innerHTML = ''; });
+let lqT = 0, lqComp = false;
+function lqFilter(){
+  const t = $('#lq'); if (!t || lqComp) return;
+  lq = t.value; const q = nm(lq), f = ALL().findIndex(x => nm(x.n + ' ' + x.jp).includes(q)); if (q && f >= 0) ls = f;
+  const had = document.activeElement === t, pos = t.selectionStart; render(); const n = $('#lq');
+  if (n && had){ n.focus(); n.setSelectionRange(pos, pos); }
+}
+app.addEventListener('compositionstart', e => { if (e.target.id === 'lq'){ lqComp = true; clearTimeout(lqT); } });
+app.addEventListener('compositionend', e => { if (e.target.id === 'lq'){ lqComp = false; lq = e.target.value; clearTimeout(lqT); lqT = setTimeout(lqFilter, 450); } });
+app.addEventListener('focusout', e => { if (e.target.id === 'lq' && !lqComp){ clearTimeout(lqT); lq = e.target.value; } });
 app.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'lq'){ lq = t.value; aiErr = ''; const q = nm(lq), f = ALL().findIndex(x => nm(x.n + ' ' + x.jp).includes(q)); if (q && f >= 0) ls = f; const pos = t.selectionStart; render(); const n = $('#lq'); n.focus(); n.setSelectionRange(pos, pos); return; }
+  if (t.id === 'lq'){ lq = t.value; aiErr = '';
+    // bộ gõ tiếng Việt (Telex, VNI) đang ghép dấu thì không vẽ lại, chờ gõ xong mới lọc
+    clearTimeout(lqT); if (e.isComposing || lqComp) return;
+    lqT = setTimeout(lqFilter, 450); return; }
   if (t.id === 'pnh'){ per().nh = t.textContent.trim() || 'Không tên'; HV.save(); return; }
   if (t.id === 'qa' && HP.qsOf(per())[curI][0] === 'zip') zipHint(t.value);
   if (view() === 'plan'){ const n = note(), ep = t.dataset.e; if (!n) return;
