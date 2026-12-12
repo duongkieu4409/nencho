@@ -455,3 +455,6 @@ body[data-t="1"] .card{border:1px solid var(--line)}
 .djempty{opacity:.7}
 @media(max-width:760px){.djw{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.sub2{display:flex}.sub2 a{flex:1 1 auto;white-space:nowrap;text-align:center;font-size:13px;padding-left:8px;padding-right:8px}}
+
+.ben{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;vertical-align:1px;background:var(--card2);color:var(--ink2)}.ben.jp{background:rgba(255,120,120,.15);color:#FF9B9B}.ben.vn{background:rgba(255,210,90,.15);color:#FFD46A}.ben.ca{background:rgba(138,180,248,.16);color:#8AB4F8}
+.bh{margin:14px 0 0;font-size:14px;font-weight:600}.bh small{font-weight:400;color:var(--ink3)}

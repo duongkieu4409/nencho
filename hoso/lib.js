@@ -54,6 +54,9 @@ window.HL = {
 
 /* Nhận một hồ sơ theo định dạng DOS {n, jp, cat, noi, tg, st?, b:[bước], d:[[giấy, nguồn]], nguon?:[{t,u}], ai?, ngay?}.
    Dùng cho hồ sơ AI tìm; kiểm tra kiểu và chỉ giữ link http(s). Sai định dạng thì trả null. */
+/* Hồ sơ cũ chưa ghi bên làm: đoán theo chữ (người ở Việt Nam / người được mời → Việt Nam; người ở Nhật, 区役所, công ty → Nhật). */
+window.HL.doanBen = t => /(gửi|EMS)[^.]*về Việt Nam/i.test(t) ? 'Nhật' : /Việt Nam|người được (mời|bảo lãnh)|phía (bố|mẹ|người) .*Việt|UBND|tư pháp|công an xã|ĐSQ Nhật tại|đại lý|VFS/i.test(t) ? 'Việt Nam'
+  : /Nhật|người mời|bảo lãnh|区役所|市役所|役所|công ty|会社|在職|課税|納税|住民票|在留カード|母子手帳|Web điền/i.test(t) ? 'Nhật' : '';
 window.HL.nhan = function(o){
   if (!o || typeof o !== 'object') return null;
   const S = (v, n = 300) => typeof v === 'string' ? v.replace(/\(theo video Vn\)/g, '(theo video)').trim().slice(0, n) : '';
@@ -68,8 +71,15 @@ window.HL.nhan = function(o){
       const m = /^(?:Mẹo theo video V(\d+)|Video V(\d+)) \(phút (\d+):(\d+)\)(?: nói)?: ?(.*)$/.exec(v);
       if (m){ meo.push({m:m[5], khac:'', v:+(m[1] || m[2]), s:+m[3] * 60 + +m[4], u:''}); return false; } return true; });
   }
-  const d = (Array.isArray(o.d) ? o.d : []).map(v => { let a = Array.isArray(v) ? [S(v[0]), S(v[1], 120), S(v[2])] : [S(v), '', ''];
-    if (!a[2] && a[0].includes(' — ')){ const i = a[0].indexOf(' — '); a = [a[0].slice(0, i), a[1], a[0].slice(i + 3)]; } return a; }).filter(v => v[0]).slice(0, 40);
+  // hồ sơ AI cũ chưa ghi bên làm cho các bước: đoán theo chữ của bước và ý con
+  if (o.ai && !b.some(v => /^\[(Nhật|Việt Nam|Cả hai)\]/.test(v))){
+    const top = []; b.forEach((v, i) => { if (/^\s*↳/.test(v) && top.length) top[top.length - 1].t += ' ' + v; else top.push({i, t:v}); });
+    for (const x of top){ const g = HL.doanBen(x.t); if (g) b[x.i] = '[' + g + '] ' + b[x.i]; }
+  }
+  const d = (Array.isArray(o.d) ? o.d : []).map(v => { let a = Array.isArray(v) ? [S(v[0]), S(v[1], 120), S(v[2]), S(v[3], 10)] : [S(v), '', '', ''];
+    if (/^nơi khác$/i.test(a[1])) a[1] = '';
+    if (!a[2] && a[0].includes(' — ')){ const i = a[0].indexOf(' — '); a = [a[0].slice(0, i), a[1], a[0].slice(i + 3), a[3] || '']; }
+    if (o.ai && !a[3]) a[3] = HL.doanBen(a.join(' ')); return a; }).filter(v => v[0]).slice(0, 40);
   const src = (Array.isArray(o.nguon) ? o.nguon : Array.isArray(o.src) ? o.src : []).map(v => v && ({t:S(v.t, 120) || 'Nguồn', u:url(v.u)})).filter(v => v && v.u).slice(0, 10);
   return {n, jp:S(o.jp, 120), cat:S(o.cat, 40) || 'Khác', noi:S(o.noi) || 'Kiểm tra lại với nơi nộp', tg:S(o.tg) || 'Kiểm tra lại với nơi nộp', st:S(o.st, 30), note, meo, tu:S(o.tu, 10),
     b:b.length ? b : ['Kiểm tra lại với nơi nộp'], d, src, nguon:src, ai:!!o.ai, ngay:S(o.ngay, 20), kind:o.ai ? 'ai' : 'free', go:''};

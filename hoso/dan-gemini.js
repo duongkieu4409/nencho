@@ -13,10 +13,10 @@ const MAU = `Hãy xem video / đọc tài liệu tôi gửi về một thủ t�
   "noi_nop": "nộp ở đâu",
   "thoi_gian": "thời hạn phải nộp hoặc thời gian xét duyệt",
   "cac_buoc": [
-    { "buoc": "tên bước ngắn", "chi_tiet": ["làm gì, ở đâu", "mang gì", "mất bao lâu, tốn bao nhiêu"] }
+    { "ben": "Nhật | Việt Nam | Cả hai", "buoc": "tên bước ngắn", "chi_tiet": ["làm gì, ở đâu", "mang gì", "mất bao lâu, tốn bao nhiêu"] }
   ],
   "giay_to": [
-    { "ten": "tên giấy tờ ngắn, ví dụ 住民票", "lay_o": "Web điền | Bạn | Người nhà | 区役所 | Ngân hàng | Công ty | nơi khác", "ghi_chu": "cách xin, cách điền, bản gốc hay bản sao, có cần dịch" }
+    { "ben": "Nhật | Việt Nam", "ten": "tên giấy tờ ngắn, ví dụ 住民票", "lay_o": "nơi lấy cụ thể, ví dụ 区役所, Công ty, Ngân hàng, Web điền, Tự chuẩn bị, UBND xã", "ghi_chu": "cách xin, cách điền, bản gốc hay bản sao, có cần dịch" }
   ],
   "luu_y": "1-2 câu về điều quan trọng nhất hoặc hay bị sai",
   "meo": [
@@ -30,6 +30,7 @@ const MAU = `Hãy xem video / đọc tài liệu tôi gửi về một thủ t�
 
 Quy tắc:
 - Viết tiếng Việt đơn giản, câu ngắn. Tên giấy tờ, tên tờ khai giữ nguyên tiếng Nhật.
+- "ben" cho biết ai làm: "Nhật" = người đang ở Nhật (người mời, người bảo lãnh) làm; "Việt Nam" = người ở Việt Nam (người được mời) làm; "Cả hai" nếu cả hai cùng làm. Ghi cho MỌI bước và MỌI giấy tờ.
 - "cac_buoc" theo đúng thứ tự trong video, đủ hết các bước, mỗi bước có chi tiết cụ thể.
 - "giay_to" liệt kê ĐỦ giấy tờ của mọi bên (ví dụ người mời và người được mời). Tên để ngắn, cách xin và cách điền ghi vào "ghi_chu".
 - "phut" là phút:giây trong video nơi nói mẹo đó.
@@ -39,6 +40,7 @@ Quy tắc:
 
 const S = (v, n = 300) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : (typeof v === 'number' ? String(v) : '');
 const url = u => { try { const x = new URL(String(u).trim()); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch(e){ return ''; } };
+const ben = v => { const s = String(v || '').toLowerCase(); return /cả|ca hai|both/.test(s) ? 'Cả hai' : /việt|viet|vn/.test(s) ? 'Việt Nam' : /nhật|nhat|jp/.test(s) ? 'Nhật' : ''; };
 const sec = p => { const m = /(?:(\d+):)?(\d+):(\d{1,2})|(\d+)/.exec(String(p || '')); if (!m) return 0; return m[4] ? +m[4] : (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3]; };
 
 /* Lấy khối JSON trong câu trả lời: bỏ ```json, dấu nháy cong, dấu phẩy thừa. */
@@ -59,12 +61,12 @@ function doc(text){
   const b = [];
   for (const x of (Array.isArray(o.cac_buoc) ? o.cac_buoc : []).slice(0, 15)){
     if (typeof x === 'string'){ if (S(x)) b.push(S(x)); continue; }
-    const t = S(x && (x.buoc || x.ten), 120); if (!t) continue; b.push(t);
+    const t = S(x && (x.buoc || x.ten), 120); if (!t) continue; const bn = ben(x.ben); b.push((bn ? '[' + bn + '] ' : '') + t);
     for (const c of (Array.isArray(x.chi_tiet) ? x.chi_tiet : [x.chi_tiet]).slice(0, 6)) if (S(c)) b.push('↳ ' + S(c));
   }
   if (!b.length) thieu.push('cac_buoc');
   const d = (Array.isArray(o.giay_to) ? o.giay_to : []).slice(0, 40).map(x => typeof x === 'string' ? [S(x, 120), 'Kiểm tra lại', ''] :
-    [S(x && x.ten, 120), S(x && x.lay_o, 40) || 'Kiểm tra lại', S(x && x.ghi_chu, 250)]).filter(x => x[0]);
+    [S(x && x.ten, 120), /^nơi khác$/i.test(S(x && x.lay_o)) ? '' : S(x && x.lay_o, 40), S(x && x.ghi_chu, 250), ben(x && x.ben)]).filter(x => x[0]);
   if (!d.length) thieu.push('giay_to');
   if (thieu.length) throw new Error('Câu trả lời thiếu mục: ' + thieu.join(', ') + '. Nhờ Gemini điền đủ rồi dán lại.');
   const vid = url(o.video);

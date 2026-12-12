@@ -40,7 +40,7 @@ function vLib(){
   <div class="grp"><div class="gh"><h2>${esc(x.n)}</h2>${x.ai ? aiTag(x) : ''}${x.st ? `<span class="${x.ai ? 'aitag warn' : 'src'}">${esc(x.st)}</span>` : ''}</div><p class="gsub">${esc(x.jp)} · ${esc(x.cat)}</p>
     <div class="kv3"><div><small>Nộp ở</small><b>${esc(x.noi)}</b></div><div><small>Thời gian</small><b>${esc(x.tg)}</b></div><div><small>Giấy tờ</small><b>${x.d.length} giấy</b></div></div>
     <h3>Các bước</h3><ol class="stps">${stepsHtml(x.b)}</ol>
-    <h3>Giấy tờ cần có</h3><div class="dlist">${docsSorted(x.d).map(([a, s, n]) => `<div><span>${esc(a)}${n ? `<small class="dn">${esc(n)}</small>` : ''}</span><span class="tg3${String(s).startsWith('Web') ? ' w' : ''}">${esc(s)}</span></div>`).join('')}</div>
+    <h3>Giấy tờ cần có</h3>${docsHtml(x.d)}
     ${x.note ? `<p class="warn2" style="margin-top:12px">${esc(x.note)}</p>` : ''}
     ${x.meo && x.meo.length ? `<h3>Mẹo từ video <span class="small">(không chính thức)</span></h3><ul class="meo">${x.meo.map(m => `<li>${m.u ? `<a href="${esc(m.u)}" target="_blank" rel="noopener noreferrer">V${m.v} · ${Math.floor(m.s / 60)}:${String(m.s % 60).padStart(2, '0')}</a>` : `<span class="t">V${m.v} · ${Math.floor(m.s / 60)}:${String(m.s % 60).padStart(2, '0')}</span>`} ${esc(m.m)}${m.khac ? `<br><b class="kh">Trang chính thức: ${esc(m.khac)}. Làm theo trang chính thức.</b>` : ''}</li>`).join('')}</ul>` : ''}
     ${x.src.length ? `<p class="src2">Nguồn: ${x.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.t)}</a>`).join(' · ')}</p>` : ''}
@@ -191,7 +191,7 @@ function vDan(){
     <h3 style="margin-top:6px">${esc(x.n)}</h3><p class="gsub">${esc(x.jp)} · ${esc(x.cat)}</p>
     <div class="kv3"><div><small>Nộp ở</small><b>${esc(x.noi)}</b></div><div><small>Thời gian</small><b>${esc(x.tg)}</b></div><div><small>Giấy tờ</small><b>${x.d.length} giấy</b></div></div>
     <h3>Các bước</h3><ol class="stps">${stepsHtml(x.b)}</ol>
-    <h3>Giấy tờ cần có</h3><div class="dlist">${docsSorted(x.d).map(([a, s, n]) => `<div><span>${esc(a)}${n ? `<small class="dn">${esc(n)}</small>` : ''}</span><span class="tg3${String(s).startsWith('Web') ? ' w' : ''}">${esc(s)}</span></div>`).join('')}</div>
+    <h3>Giấy tờ cần có</h3>${docsHtml(x.d)}
     ${x.note ? `<p class="warn2" style="margin-top:12px">${esc(x.note)}</p>` : ''}
     ${x.meo.length ? `<h3>Mẹo từ video <span class="small">(không chính thức)</span></h3><ul class="meo">${x.meo.map(m => `<li>${m.u ? `<a href="${esc(m.u)}" target="_blank" rel="noopener noreferrer">${mm(m.s)}</a>` : `<span class="t">${mm(m.s)}</span>`} ${esc(m.m)}</li>`).join('')}</ul>` : ''}
     ${x.nguon.length ? `<p class="src2">Nguồn: ${x.nguon.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.t)}</a>`).join(' · ')}</p>` : ''}
@@ -236,7 +236,15 @@ document.addEventListener('hv-lock', () => { app.innerHTML = ''; });
 function stepsHtml(b){
   const out = [];
   for (const s of b){ const m = /^\s*↳\s*(.*)$/.exec(s); if (m && out.length) out[out.length - 1].sub.push(m[1]); else out.push({t:s.replace(/^Bước \d+:\s*/, ''), sub:[]}); }
-  return out.map(x => `<li>${esc(x.t)}${x.sub.length ? `<ul class="sub">${x.sub.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}</li>`).join('');
+  return out.map(x => { const m = /^\[(Nhật|Việt Nam|Cả hai)\]\s*/.exec(x.t), bn = m ? m[1] : ''; if (m) x.t = x.t.slice(m[0].length);
+    return `<li>${bn ? `<span class="ben ${bn === 'Nhật' ? 'jp' : bn === 'Việt Nam' ? 'vn' : 'ca'}">${bn === 'Nhật' ? 'Bên Nhật' : bn === 'Việt Nam' ? 'Bên Việt Nam' : 'Cả hai bên'}</span> ` : ''}${esc(x.t)}${x.sub.length ? `<ul class="sub">${x.sub.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}</li>`; }).join('');
+}
+// giấy tờ chia theo bên chuẩn bị (người ở Nhật / người ở Việt Nam) nếu hồ sơ có ghi
+function docsHtml(d){
+  const one = ([a, s, n]) => `<div><span>${esc(a)}${n ? `<small class="dn">${esc(n)}</small>` : ''}</span>${s ? `<span class="tg3${String(s).startsWith('Web') ? ' w' : ''}">${esc(s)}</span>` : ''}</div>`;
+  if (!d.some(x => x[3])) return `<div class="dlist">${docsSorted(d).map(one).join('')}</div>`;
+  return [['Nhật', 'Bên Nhật chuẩn bị', 'người mời, người bảo lãnh đang ở Nhật', 'jp'], ['Việt Nam', 'Bên Việt Nam chuẩn bị', 'người được mời ở Việt Nam', 'vn'], ['Cả hai', 'Cả hai bên', '', 'ca'], ['', 'Khác', 'chưa rõ bên nào chuẩn bị', '']]
+    .map(([k, t, sub, c]) => { const g = docsSorted(d.filter(x => (x[3] || '') === k)); return g.length ? `<h4 class="bh"><span class="ben ${c}">${t}</span> ${g.length} giấy${sub ? ` <small>· ${sub}</small>` : ''}</h4><div class="dlist">${g.map(one).join('')}</div>` : ''; }).join('');
 }
 // giấy tờ xếp theo nơi lấy: web điền trước, rồi của bạn, người nhà, cơ quan
 const DORD = s => /^Web/.test(s) ? 0 : /^Bạn/.test(s) ? 1 : /Người nhà/.test(s) ? 2 : /区役所|市役所/.test(s) ? 3 : 4;
