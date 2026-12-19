@@ -40,3 +40,13 @@
 @media (max-width:760px){.dn .dtwo{grid-template-columns:1fr}.dn h1{font-size:21px}.dn .bt{overflow-x:auto}}
 @media print{.dn .bt,.dn .dtabs,.dn .dacts,.dn .top,.dn .dlk{display:none}.dn details{display:block}.dn details>*{display:block}}
 @media (max-width:480px){.bt a{padding:8px 9px}}
+.dn select{width:100%;box-sizing:border-box;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--sunken);color:var(--ink);font:inherit;font-size:15px}
+.dn input:focus,.dn select:focus{outline:2px solid var(--ok);outline-offset:1px}
+.dn .dchk{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);margin:6px 0}
+.dn .dchk input{width:20px;height:20px;accent-color:var(--ok)}
+.dn .dform{border-top:1px solid var(--line);padding:8px 0}
+.dn .dform summary{font-size:15px;color:var(--ink)}
+.dn .dsheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:8px}
+.dn .dsheet{position:relative;background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.dn .dsheet img{display:block;width:100%;height:auto}
+.dn .dsheet canvas{position:absolute;inset:0;width:100%;height:100%}

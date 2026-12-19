@@ -41,12 +41,12 @@ const apps = S => (S._apps && S._apps.length) ? S._apps : [Object.assign(person(
 const pOf = (S, k) => typeof k === 'object' && k ? k : (apps(S).find(x => x.k === k) || apps(S)[0] || {rel:'other'});
 const sp = S => S.inv && S.inv.sex === '女' ? 'f' : 'm';
 const REL_JP = {f:'父', m:'母', sib:'兄弟姉妹', sp:'配偶者', kid:'子', other:'親族'};
-const relJp = (S, k) => { const p = pOf(S, k); if (p.rel === 'fil' || p.rel === 'mil') return (sp(S) === 'f' ? '夫の' : '妻の') + (p.rel === 'fil' ? '父' : '母'); return REL_JP[p.rel] || '親族'; };
-const relVi = (S, k) => { const p = pOf(S, k); return ({f:'bố', m:'mẹ', fil:'bố ' + (sp(S) === 'f' ? 'chồng' : 'vợ'), mil:'mẹ ' + (sp(S) === 'f' ? 'chồng' : 'vợ'), sib:'anh chị em', sp:'vợ/chồng', kid:'con', other:'họ hàng'})[p.rel] || 'họ hàng'; };
+const relJp = (S, k) => { const p = pOf(S, k); if (p.rel === 'fil' || p.rel === 'mil') return (sp(S) === 'f' ? '夫の' : '妻の') + (p.rel === 'fil' ? '父' : '母'); if (p.rel === 'sil') return (sp(S) === 'f' ? '夫の' : '妻の') + '姉'; return REL_JP[p.rel] || '親族'; };
+const relVi = (S, k) => { const p = pOf(S, k); return ({f:'bố', m:'mẹ', fil:'bố ' + (sp(S) === 'f' ? 'chồng' : 'vợ'), mil:'mẹ ' + (sp(S) === 'f' ? 'chồng' : 'vợ'), sib:'anh chị em', sil:'chị ' + (sp(S) === 'f' ? 'chồng' : 'vợ'), sp:'vợ/chồng', kid:'con', other:'họ hàng'})[p.rel] || 'họ hàng'; };
 /* Người mời là gì của người sang (tiếng Anh cho tờ khai visa) */
 const guarEn = (S, k) => { const p = pOf(S, k), f = sp(S) === 'f', known = S.inv && S.inv.sex; if (!known) return '';
-  return ({f:f ? 'DAUGHTER' : 'SON', m:f ? 'DAUGHTER' : 'SON', fil:f ? 'DAUGHTER-IN-LAW' : 'SON-IN-LAW', mil:f ? 'DAUGHTER-IN-LAW' : 'SON-IN-LAW', sib:f ? 'SISTER' : 'BROTHER', sp:f ? 'WIFE' : 'HUSBAND', kid:f ? 'MOTHER' : 'FATHER', other:'RELATIVE'})[p.rel] || 'RELATIVE'; };
-const guarVi = (S, k) => ({DAUGHTER:'con gái', SON:'con trai', 'DAUGHTER-IN-LAW':'con dâu', 'SON-IN-LAW':'con rể', SISTER:'chị/em gái', BROTHER:'anh/em trai', WIFE:'vợ', HUSBAND:'chồng', MOTHER:'mẹ', FATHER:'bố', RELATIVE:'họ hàng'})[guarEn(S, k)] || '';
+  return ({f:f ? 'DAUGHTER' : 'SON', m:f ? 'DAUGHTER' : 'SON', fil:f ? 'DAUGHTER-IN-LAW' : 'SON-IN-LAW', mil:f ? 'DAUGHTER-IN-LAW' : 'SON-IN-LAW', sib:f ? 'SISTER' : 'BROTHER', sil:f ? 'SISTER-IN-LAW' : 'BROTHER-IN-LAW', sp:f ? 'WIFE' : 'HUSBAND', kid:f ? 'MOTHER' : 'FATHER', other:'RELATIVE'})[p.rel] || 'RELATIVE'; };
+const guarVi = (S, k) => ({DAUGHTER:'con gái', SON:'con trai', 'DAUGHTER-IN-LAW':'con dâu', 'SON-IN-LAW':'con rể', SISTER:'chị/em gái', 'SISTER-IN-LAW':'em dâu', 'BROTHER-IN-LAW':'em rể', BROTHER:'anh/em trai', WIFE:'vợ', HUSBAND:'chồng', MOTHER:'mẹ', FATHER:'bố', RELATIVE:'họ hàng'})[guarEn(S, k)] || '';
 const born = S => S.child.state === 'born';
 const purposeJp = S => born(S) ? '親族訪問（育児補助）' : '親族訪問（出産前後の家事・育児補助）';
 const purposeEn = (S, k) => guarEn(S, k) ? `VISITING MY ${guarEn(S, k)} (CHILD CARE)` : '';
@@ -60,7 +60,7 @@ const statusEn = S => { const s = find(STATUS, S.inv.status); return s ? s[2] : 
 /* Ô trên tờ khai visa tối đa 56 ký tự: tên dài dùng bản rút gọn */
 const statusVisa = S => { const s = find(STATUS, S.inv.status); if (!s) return ''; const full = `VIET NAM / ${s[2]}`; return full.length <= 56 ? full : `VIET NAM / ${s[3] || s[2]}`; };
 const guarJp = (S, k) => { const p = pOf(S, k), f = sp(S) === 'f'; if (!(S.inv && S.inv.sex)) return '';
-  return '申請人の' + (({f:f ? '娘' : '息子', m:f ? '娘' : '息子', fil:f ? '息子の妻' : '娘の夫', mil:f ? '息子の妻' : '娘の夫', sib:f ? '姉妹' : '兄弟', sp:f ? '妻' : '夫', kid:f ? '母' : '父', other:'親族'})[p.rel] || '親族'); };
+  return '申請人の' + (({f:f ? '娘' : '息子', m:f ? '娘' : '息子', fil:f ? '息子の妻' : '娘の夫', mil:f ? '息子の妻' : '娘の夫', sib:f ? '姉妹' : '兄弟', sil:f ? '弟の妻' : '妹の夫', sp:f ? '妻' : '夫', kid:f ? '母' : '父', other:'親族'})[p.rel] || '親族'); };
 
 /* ---------- Thư mời: ghép câu từ mẫu soạn sẵn ---------- */
 function letterAuto(S){
@@ -97,10 +97,10 @@ function schedule(S){
   const rows = [[`${s.y}.${pad(s.m)}.${pad(s.d)}`, `${city}から${t.fin ? t.fin + '便で' : ''}${port}着`, contact, stay]];
   const D = 86400000; let run = null;
   const flush = () => { if (run){ rows.push([run[0] === run[1] ? md(run[0]) : `${md(run[0])}～${md(run[1])}`, work, contact, '同上']); run = null; } };
-  for (let x = t0 + D; x < t1; x += D){ if (ev[x]){ flush(); rows.push([md(x), ev[x], contact, '同上']); } else if (run) run[1] = x; else run = [x, x]; }
+  for (let x = t0 + D; x < t1; x += D){ if (S.daily){ rows.push([md(x), ev[x] || work, contact, '同上']); continue; } if (ev[x]){ flush(); rows.push([md(x), ev[x], contact, '同上']); } else if (run) run[1] = x; else run = [x, x]; }
   flush();
   if (t1 > t0) rows.push([md(t1), `${port}から${t.fout ? t.fout + '便で' : ''}${city}へ帰国`, '', '']);
-  return rows.slice(0, 17);
+  return S.daily ? rows : rows.slice(0, 17);
 }
 
 /* ---------- Ô trên từng tờ (để vẽ chữ / điền PDF) ---------- */
@@ -177,6 +177,9 @@ function visaFields(S, p){
     {f:P1 + '#area[11].T3[0]', pg:0, r:[265,662,95,12], t:latin(p.mobile)},
     {f:P1 + 'T3[1]', pg:0, r:[124,680,426,12], t:String(p.email || '').trim()},
     {f:P1 + 'T5[0]', pg:0, r:[276,700,273,12], t:appJob(p, 3)},
+    {f:P1 + '#area[3].emp_name[0]', pg:0, r:[121,742,285,12], t:latin(p.empName)},
+    {f:P1 + '#area[3].emp_tel[0]', pg:0, r:[435,742,115,12], t:latin(p.empTel)},
+    {f:P1 + 'emp_adr[0]', pg:0, r:[130,762,419,24], t:latin(p.empAddr)},
     {f:P2 + 'T16[2]', pg:1, r:[65,50,485,13], t:other ? appJob(other, 3) : ''},
     {f:P2 + '#area[0].guarantor_name[0]', pg:1, r:[121,89,285,12], t:latin(I.name)},
     {f:P2 + '#area[0].guarantor_tel[0]', pg:1, r:[435,89,115,12], t:latin(I.tel)},
@@ -308,7 +311,7 @@ const G = {
 
 window.HS_PROC = {
   id:'bo-me', key:'hoso-bome-v1', title:'Bố mẹ sang Nhật giúp chăm con', sub:'Visa thăm thân tối đa 90 ngày (短期滞在・親族訪問)', crumb:'Visa · Thăm thân',
-  blank, apps, checklist, guarJp, kankeiD, FORMS, G, letter, letterAuto, LIM, fits, schedule, visaFields, purposeJp, purposeEn, purposeVi, relJp, relVi, guarEn, guarVi, latin, dmy, jpDate, viDate, days, parts, KAN,
+  blank, person, apps, checklist, cellsTaizai, ROW0, ROWH, COLX, guarJp, kankeiD, FORMS, G, letter, letterAuto, LIM, fits, schedule, visaFields, purposeJp, purposeEn, purposeVi, relJp, relVi, guarEn, guarVi, latin, dmy, jpDate, viDate, days, parts, KAN,
   APP_JOBS, INV_JOBS, STATUS, PORTS, REASONS, ORDER, whoVi, statusEn, invJobJp, invJobEn, SAMPLE,
   sources:[
     {t:'「一次有効の短期滞在」査証申請のための提出書類一覧表 (外務省, 2025年4月)', u:'https://www.mofa.go.jp/mofaj/files/000472950.pdf'},
