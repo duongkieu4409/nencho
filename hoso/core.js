@@ -239,7 +239,7 @@ document.addEventListener('click', async e => {
 function header(active){
   const h = $('#hdr'); if (!h) return;
   h.innerHTML = `<header class="top"><a class="brand" href="../">Thủ tục ở Nhật</a><button class="gear" id="gear" aria-haspopup="dialog">⚙ Cài đặt</button></header>
-    <nav class="bt" aria-label="Phần lớn"><a href="../">Hành chính</a><a href="./#lib" class="${active === 'hoso' ? 'on' : ''}" ${active === 'hoso' ? 'aria-current="page"' : ''}>Bộ hồ sơ</a><a href="./#plan" class="${active === 'plan' ? 'on' : ''}" ${active === 'plan' ? 'aria-current="page"' : ''}>Kế hoạch</a></nav>
+    <nav class="bt" aria-label="Phần lớn"><a href="../">Hành chính</a><a href="./#lib" class="${active === 'hoso' ? 'on' : ''}" ${active === 'hoso' ? 'aria-current="page"' : ''}>Bộ hồ sơ</a><a href="./#plan" class="${active === 'plan' ? 'on' : ''}" ${active === 'plan' ? 'aria-current="page"' : ''}>Kế hoạch</a><a href="don.html">Đón bố mẹ</a></nav>
     <div class="hvb" id="hvBanner" hidden></div>`;
   banner();
 }

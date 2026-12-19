@@ -47,7 +47,7 @@ def groups_of(href):
     return [g for g, d in G.items() if any(P[k][0].split('?')[0] == base for _, ks in d[4] for k in ks)]
 
 # Hàng tab lớn trên cùng. Thêm phần lớn mới: thêm 1 dòng vào BIG.
-BIG = [('Hành chính', './', 'hanhchinh'), ('Bộ hồ sơ', 'hoso/#lib', 'hoso'), ('Kế hoạch', 'hoso/#plan', 'plan')]
+BIG = [('Hành chính', './', 'hanhchinh'), ('Bộ hồ sơ', 'hoso/#lib', 'hoso'), ('Kế hoạch', 'hoso/#plan', 'plan'), ('Đón bố mẹ', 'hoso/don.html', 'don')]
 def bigbar(cur='hanhchinh'):
     return '<nav class="bt no-print" aria-label="Phần lớn">' + ''.join(f'<a href="{h}"{" class=\"on\" aria-current=\"page\"" if k == cur else ""}>{E(n)}</a>' for n, h, k in BIG) + '</nav>'
 def tabbar():

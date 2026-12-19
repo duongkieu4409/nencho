@@ -472,3 +472,4 @@ table.cd{width:100%;border-collapse:collapse;margin:6px 0;font-size:12.5px}table
 ol.lay{margin:6px 0 4px 18px;padding:0;font-size:13px;color:var(--ink2)}ol.lay li{margin:3px 0}
 ul.kq{list-style:none;padding:0;margin:6px 0}ul.kq li{padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}ul.kq .tg{margin-left:4px}
 .cdw{max-width:100%;overflow-x:auto}table.cd td{overflow-wrap:anywhere}.lam .card,.lam .cl .b{min-width:0}
+@media (max-width:480px){.bt{gap:4px;overflow-x:auto;scrollbar-width:none}.bt::-webkit-scrollbar{display:none}.bt a{padding:8px 11px;font-size:13px;flex:0 0 auto}}
