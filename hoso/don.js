@@ -129,6 +129,14 @@ function vSet(s){
   <div>${S.nguoi.map(p => `<section class="card" style="margin-bottom:16px"><h2>${esc(p.t)} làm ở Việt Nam</h2>${vnItems(s, p).map(x => item(s, p.k, x)).join('')}</section>`).join('')}</div></div>`;
 }
 /* ---------- Nhập thông tin từng người ---------- */
+const nOn = () => Object.keys(V).filter(k => k !== 'ly_do' && String(V[k] || '').trim()).length;
+const luuText = () => { const t = localStorage.getItem('don3-luc'); return nOn() ? `Đã tự lưu ${nOn()} ô trên máy này${t ? ', lần cuối lúc ' + t : ''}. Lần sau mở lại trang trên máy này, thông tin vẫn còn.` : 'Chưa nhập ô nào. Web tự lưu ngay khi bạn gõ, không cần bấm nút lưu.'; };
+function saveV(){
+  LS.set('don3-v', V);
+  const d = new Date(), t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' ngày ' + d.getDate() + '/' + (d.getMonth() + 1);
+  try { localStorage.setItem('don3-luc', t); } catch(e){}
+  const el = document.getElementById('luu'); if (el) el.textContent = luuText();
+}
 const HS = window.HS_PROC;
 const PPL = {toi:{t:'Bạn (người mời, người bảo lãnh)'}, mevo:{t:'Mẹ vợ', rel:'mil', set:'nam'}, chivo:{t:'Chị hai của vợ', rel:'sil', set:'nam'}, me:{t:'Mẹ bạn', rel:'m', set:'bac'}};
 const opt = (list, cur, none) => (none ? `<option value="">${esc(none)}</option>` : '') + list.map(o => `<option value="${esc(o[0])}" ${String(cur) === String(o[0]) ? 'selected' : ''}>${esc(o[1])}</option>`).join('');
@@ -148,6 +156,9 @@ const tripFields = s => `<div class="dfl">${fld(s + '_den', 'Ngày đến Nhật
 function vNhap(){
   const rs = V.ly_do || [];
   return `<section class="card"><h1>Nhập thông tin</h1><p class="lead">Nhập một lần, web tự điền vào mọi tờ khai của cả hai bộ. Ô nào để trống thì trên giấy cũng để trống. Thông tin chỉ lưu trên máy này, không gửi đi đâu.</p>
+    <p class="dok" id="luu">${esc(luuText())}</p>
+    <p class="small">Nhập dở cũng được, lúc nào rảnh mở lại nhập tiếp. Muốn chắc chắn hoặc muốn nhập tiếp trên máy khác, bấm "Tải file lưu" để giữ một bản, rồi dùng "Mở file lưu" trên máy kia. Safari có thể tự xoá dữ liệu nếu bạn không mở trang này hơn 7 ngày, nên thỉnh thoảng hãy tải file lưu.</p>
+    <div class="dacts"><button class="btn" data-exp="1">Tải file lưu</button><label class="btn" style="cursor:pointer">Mở file lưu<input type="file" accept=".json,application/json" data-imp="1" hidden></label></div>
     <div class="dacts"><a class="btn pri" href="#nam">Xem giấy bộ miền Nam</a><a class="btn" href="#bac">Xem giấy bộ miền Bắc</a><button class="btn" data-clear="1">Xoá hết thông tin đã nhập</button></div></section>
   <section class="card"><h2>${esc(PPL.toi.t)}</h2><div class="dfl">${fld('toi_ten', 'Họ tên (như thẻ cư trú)', 'text', 'NGUYEN VAN A')}${fld('toi_gt', 'Giới tính', SEX)}${fld('toi_sinh', 'Ngày sinh', 'date')}${fld('toi_zip', 'Mã bưu điện', 'text', '160-0004')}
     ${fld('toi_dcn', 'Địa chỉ ở Nhật (tiếng Nhật)', 'text', '東京都新宿区四谷1-6-1')}${fld('toi_dce', 'Địa chỉ ở Nhật (chữ Latin, cho tờ khai visa)', 'text', '1-6-1 YOTSUYA, SHINJUKU-KU, TOKYO')}${fld('toi_dt', 'Số điện thoại', 'text', '090-1234-5678')}
@@ -309,13 +320,22 @@ function render(){
 const keep = () => { const y = scrollY, op = [...document.querySelectorAll('details')].map(d => d.open); render(); document.querySelectorAll('details').forEach((d, i) => { if (op[i] != null) d.open = op[i]; }); scrollTo(0, y); };
 document.addEventListener('change', e => {
   const c = e.target.closest('[data-k]'); if (c){ if (c.checked) T[c.dataset.k] = 1; else delete T[c.dataset.k]; LS.set('don3-t', T); keep(); return; }
-  const l = e.target.closest('[data-ly]'); if (l){ const a = new Set(V.ly_do || []); l.checked ? a.add(l.dataset.ly) : a.delete(l.dataset.ly); V.ly_do = [...a]; LS.set('don3-v', V); return; }
-  const f = e.target.closest('[data-v]'); if (f){ V[f.dataset.v] = f.value.trim(); LS.set('don3-v', V); }
+  const l = e.target.closest('[data-ly]'); if (l){ const a = new Set(V.ly_do || []); l.checked ? a.add(l.dataset.ly) : a.delete(l.dataset.ly); V.ly_do = [...a]; saveV(); return; }
+  const f = e.target.closest('[data-v]'); if (f){ V[f.dataset.v] = f.value.trim(); saveV(); }
 });
-document.addEventListener('input', e => { const f = e.target.closest('input[type=text][data-v]'); if (f){ V[f.dataset.v] = f.value.trim(); LS.set('don3-v', V); } });
+document.addEventListener('change', async e => {
+  const f = e.target.closest('[data-imp]'); if (!f || !f.files[0]) return;
+  try { const o = JSON.parse(await f.files[0].text()), d = o.don3 || o; if (!d || typeof d !== 'object') throw 0;
+    if (nOn() && !confirm('Thay thông tin đang có bằng thông tin trong file lưu?')) return;
+    Object.keys(V).forEach(k => delete V[k]); Object.assign(V, d.v || d); if (d.t){ Object.keys(T).forEach(k => delete T[k]); Object.assign(T, d.t); LS.set('don3-t', T); }
+    saveV(); render(); alert('Đã mở file lưu.'); }
+  catch(err){ alert('File này không phải file lưu của tab Đón bố mẹ.'); }
+});
+document.addEventListener('input', e => { const f = e.target.closest('input[type=text][data-v]'); if (f){ V[f.dataset.v] = f.value.trim(); saveV(); } });
 document.addEventListener('click', async e => {
+  const x = e.target.closest('[data-exp]'); if (x){ const blob = new Blob([JSON.stringify({don3:{v:V, t:T, luc:new Date().toISOString()}}, null, 1)], {type:'application/json'}), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'don-bo-me-luu-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
   const b = e.target.closest('[data-pdf],[data-print],[data-clear]'); if (!b) return;
-  if (b.dataset.clear){ if (!confirm('Xoá hết thông tin đã nhập ở tab này?')) return; Object.keys(V).forEach(k => delete V[k]); LS.set('don3-v', V); render(); return; }
+  if (b.dataset.clear){ if (!confirm('Xoá hết thông tin đã nhập ở tab này?')) return; Object.keys(V).forEach(k => delete V[k]); saveV(); render(); return; }
   const s = b.dataset.pdf || b.dataset.print, i = b.dataset.i == null ? null : +b.dataset.i, old = b.textContent, win = b.dataset.print ? window.open('', '_blank') : null;
   b.disabled = true; b.textContent = 'Đang tạo PDF…';
   try {
