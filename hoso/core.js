@@ -38,7 +38,7 @@ const dkKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['enc
 function pwOk(pw){ const w = String(pw || '').trim().split(/\s+/).filter(x => x.length >= 2); return w.length >= 4 && pw.trim().length >= 16; }
 
 /* ---------- Passkey + PRF ---------- */
-const rpName = 'Thủ tục ở Nhật';
+const rpName = 'Giấy Tờ Thủ Tục Ở Nhật';
 async function prfSupported(){
   if (!window.PublicKeyCredential || !navigator.credentials) return false;
   try { if (PublicKeyCredential.getClientCapabilities){ const c = await PublicKeyCredential.getClientCapabilities(); if ('extension:prf' in c) return !!c['extension:prf']; } } catch(e){}
@@ -238,7 +238,7 @@ document.addEventListener('click', async e => {
 /* ---------- Đầu trang: tên web, tab lớn, nút Cài đặt ---------- */
 function header(active){
   const h = $('#hdr'); if (!h) return;
-  h.innerHTML = `<header class="top"><a class="brand" href="../">Thủ tục ở Nhật</a><button class="gear" id="gear" aria-haspopup="dialog">⚙ Cài đặt</button></header>
+  h.innerHTML = `<header class="top"><a class="brand" href="../">Giấy Tờ Thủ Tục Ở Nhật</a><button class="gear" id="gear" aria-haspopup="dialog">⚙ Cài đặt</button></header>
     <nav class="bt" aria-label="Phần lớn"><a href="../">Hành chính</a><a href="./#lib" class="${active === 'hoso' ? 'on' : ''}" ${active === 'hoso' ? 'aria-current="page"' : ''}>Bộ hồ sơ</a><a href="./#plan" class="${active === 'plan' ? 'on' : ''}" ${active === 'plan' ? 'aria-current="page"' : ''}>Kế hoạch</a><a href="don.html">Đón bố mẹ</a></nav>
     <div class="hvb" id="hvBanner" hidden></div>`;
   banner();

@@ -340,7 +340,7 @@ function printChecklist(){
     <div class="who"><span>Người mời: ${esc(S.inv.name ? P.latin(S.inv.name) : '')}</span><span>Người sang: ${esc(P.apps(S).map(p => p.name ? P.latin(p.name) : '').filter(Boolean).join(', '))}</span><span>Ngày nộp dự kiến: ${esc(P.viDate(S.apply))}</span></div>
     <h2>A. Chuẩn bị ở Nhật (gửi về Việt Nam)</h2>${tbl(C.jp)}<h2>B. Chuẩn bị ở Việt Nam</h2>${tbl(C.vn)}
     <h2>C. Kiểm tra lần cuối</h2><table>${C.before.map(x => `<tr><td style="width:16pt"><span class="bx"></span></td><td>${esc(x.t)}</td></tr>`).join('')}</table>
-    <div class="foot">In từ web "Thủ tục ở Nhật". Nguồn: 外務省「一次有効の短期滞在」査証申請のための提出書類一覧表 (2025年4月). Chỗ bảng kê không nói, hãy hỏi cơ quan đại diện Nhật.</div></div>`;
+    <div class="foot">In từ web "Giấy Tờ Thủ Tục Ở Nhật". Nguồn: 外務省「一次有効の短期滞在」査証申請のための提出書類一覧表 (2025年4月). Chỗ bảng kê không nói, hãy hỏi cơ quan đại diện Nhật.</div></div>`;
   doPrint();
 }
 function printGuide(id){
@@ -348,7 +348,7 @@ function printGuide(id){
   $('#printArea').innerHTML = `<div class="pa"><h1>Cách điền ${esc(F.t.toLowerCase())} (${esc(F.j)})</h1><div class="sub">${F.side === 'vn' ? 'Bố mẹ điền ở Việt Nam. ' : ''}${F.lang === 'en' ? 'Viết chữ IN HOA, không dấu, giống hộ chiếu.' : ''}</div>
     ${F.pages.map((d, i) => `<div class="gimg"><img src="${d.img}" alt="">${(P.G[id] || []).filter(g => g.pg === i).map(g => `<span class="badge" style="position:absolute;transform:translate(-50%,-50%);left:${g.at[0] / d.w * 100}%;top:${g.at[1] / d.h * 100}%;width:16pt;height:16pt;border-radius:50%;background:#E05A2B;color:#fff;font-size:8pt;display:grid;place-items:center">${g.n}</span>`).join('')}</div>`).join('')}
     ${items.map(({g, show, sample, vn}) => `<div class="gi"><b>${g.n}. ${esc(g.vi)}</b> <span class="jp">${esc(g.lab)}</span><br>${esc(g.help)}<br><span class="exp" style="${sample ? 'color:#8A93AD' : ''}">${sample ? 'Ví dụ mẫu: ' : ''}${esc(show)}</span>${(vn || g.exvi) ? `<br>Nghĩa: ${esc(vn || g.exvi)}` : ''}</div>`).join('')}
-    <div class="foot">Mẫu: 外務省. Hướng dẫn từ web "Thủ tục ở Nhật".</div></div>`;
+    <div class="foot">Mẫu: 外務省. Hướng dẫn từ web "Giấy Tờ Thủ Tục Ở Nhật".</div></div>`;
   doPrint();
 }
 function doPrint(){ document.body.classList.add('pr'); setTimeout(() => { print(); }, 120); }

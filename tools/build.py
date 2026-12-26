@@ -66,7 +66,7 @@ def page(name, title, desc, main, scripts, body):
 # Trang chủ
 home_keys = ['nenmatsu','kakutei','zairyu','shinzoku','kazoku','mago','fukugyo','shozoku','hikkoshi','taishoku','juminzei','shussan','nenkin']
 grid = ''.join(card(k) for k in home_keys)
-page('index.html', 'Thủ tục ở Nhật: hướng dẫn cho người Việt', 'Hướng dẫn người Việt tại Nhật: thuế, visa, kaigo, gia đình.',
+page('index.html', 'Giấy Tờ Thủ Tục Ở Nhật: hướng dẫn cho người Việt', 'Hướng dẫn người Việt tại Nhật: thuế, visa, kaigo, gia đình.',
      f'<section class="card"><h1>Bạn cần làm <span class="g">thủ tục gì</span>?</h1><p class="lead">Chọn nhóm ở thanh trên, hoặc chọn thủ tục bên dưới. Mỗi thủ tục có phần hướng dẫn, nhiều thủ tục có thêm phần điền giấy rồi in.</p></section><div class="pgrid">{grid}</div>',
      '<script>window.QA_TOPIC="general"</script>', 'class="home-page" data-g="home"')
 
@@ -85,13 +85,13 @@ for g, (ic, nm, title, desc, subs) in G.items():
         body += f'<div class="also">Một thủ tục có thể nằm ở nhiều nhóm. Ví dụ <b>{E(multi[0])}</b> cũng có ở nhóm khác.</div>' if multi else ''
     else:
         body = '<div class="soon"><b>Sắp có</b><p class="small">Nhóm này đang được chuẩn bị. Trong lúc chờ, bạn có thể bấm "Hỏi đáp" ở góc dưới.</p></div>'
-    page(FILE[g], f'{title} · Thủ tục ở Nhật', desc, f'<section class="ghead"><h1>{E(title)}</h1><p>{E(desc)}</p></section>{body}',
+    page(FILE[g], f'{title} · Giấy Tờ Thủ Tục Ở Nhật', desc, f'<section class="ghead"><h1>{E(title)}</h1><p>{E(desc)}</p></section>{body}',
          f'<script>window.QA_TOPIC="{"kaigo" if g == "kaigo" else ("doisong" if g == "doisong" else "general")}"</script>', f'class="home-page" data-g="{g}"')
 
 # Trang thủ tục
 for k, t in PAGES.items():
     gs = groups_of(k + '.html'); gs.sort(key=lambda g: g != MAIN.get(k)); ins = ' '.join(gs)
-    page(k + '.html', t + ' · Thủ tục ở Nhật', t, '', f'<script src="procs/{k}.js?v={V}"></script>\n<script src="assets/proc.js?v={V}"></script>', f'class="proc-page" data-p="{k}" data-in="{ins}"')
+    page(k + '.html', t + ' · Giấy Tờ Thủ Tục Ở Nhật', t, '', f'<script src="procs/{k}.js?v={V}"></script>\n<script src="assets/proc.js?v={V}"></script>', f'class="proc-page" data-p="{k}" data-in="{ins}"')
 
 # nenmatsu.html: chèn / cập nhật thanh tab + CSS + script
 s = open('nenmatsu.html').read()
