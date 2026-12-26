@@ -85,12 +85,14 @@ function guide(f){
 function item(s, p, x){
   const k = key(s, p, x.id), done = !!T[k], fm = x.f && F[x.f];
   const links = [];
-  if (fm) links.push(`<a class="dp" href="${fm.url}" target="_blank" rel="noopener">Tải mẫu chính thức ↗</a>`, `<a href="${fm.local}" download>Bản lưu sẵn trên web</a>`);
+  const fi = fm ? docsOf(s).list.findIndex(d => d[0] === x.f && (!d[1] || d[1].k === p)) : -1;
+  if (fm) links.push(`<a href="${fm.url}" target="_blank" rel="noopener">Mẫu trống chính thức ↗</a>`, `<a href="${fm.local}" download>Mẫu trống lưu trên web</a>`);
   if (x.mau) links.push(`<a href="${x.mau}" target="_blank" rel="noopener">Mẫu đã điền của cơ quan ↗</a>`);
   if (fm && G[x.f]) links.push(`<a href="bo-me.html#h-${x.f}" target="_blank" rel="noopener">Xem cách điền có ảnh ↗</a>`);
   (x.links || []).forEach(([t, u]) => links.push(`<a href="${u}" target="_blank" rel="noopener">${esc(t)} ↗</a>`));
   return `<div class="dit${done ? ' done' : ''}"><input type="checkbox" data-k="${esc(k)}" ${done ? 'checked' : ''} aria-label="Đã xong: ${esc(x.nm)}"><div class="db">
     <div class="dnm">${esc(x.nm)}</div><div class="dmeta">${esc(x.so)}. ${esc(x.meta)}</div>
+    ${fi >= 0 ? `<div class="dacts"><button class="btn pri" data-pdf="${s}" data-i="${fi}">Tải bản đã điền sẵn</button><button class="btn" data-print="${s}" data-i="${fi}">Mở bản đã điền để in</button></div>` : ''}
     ${links.length ? `<div class="dlk">${links.join('')}</div>` : ''}
     <details><summary>Cách làm</summary><ol>${x.lay.map(l => `<li>${esc(l)}</li>`).join('')}</ol></details>
     ${fm ? guide(x.f) : ''}</div></div>`;
@@ -159,7 +161,7 @@ function vNhap(){
     <p class="dok" id="luu">${esc(luuText())}</p>
     <p class="small">Nhập dở cũng được, lúc nào rảnh mở lại nhập tiếp. Muốn chắc chắn hoặc muốn nhập tiếp trên máy khác, bấm "Tải file lưu" để giữ một bản, rồi dùng "Mở file lưu" trên máy kia. Safari có thể tự xoá dữ liệu nếu bạn không mở trang này hơn 7 ngày, nên thỉnh thoảng hãy tải file lưu.</p>
     <div class="dacts"><button class="btn" data-exp="1">Tải file lưu</button><label class="btn" style="cursor:pointer">Mở file lưu<input type="file" accept=".json,application/json" data-imp="1" hidden></label></div>
-    <div class="dacts"><a class="btn pri" href="#nam">Xem giấy bộ miền Nam</a><a class="btn" href="#bac">Xem giấy bộ miền Bắc</a><button class="btn" data-clear="1">Xoá hết thông tin đã nhập</button></div></section>
+    <div class="dacts"><a class="btn pri" href="#nam">Xem giấy của mẹ vợ và chị hai</a><a class="btn pri" href="#bac">Xem giấy của mẹ bạn</a><button class="btn" data-clear="1">Xoá hết thông tin đã nhập</button></div></section>
   <section class="card"><h2>${esc(PPL.toi.t)}</h2><div class="dfl">${fld('toi_ten', 'Họ tên (như thẻ cư trú)', 'text', 'NGUYEN VAN A')}${fld('toi_gt', 'Giới tính', SEX)}${fld('toi_sinh', 'Ngày sinh', 'date')}${fld('toi_zip', 'Mã bưu điện', 'text', '160-0004')}
     ${fld('toi_dcn', 'Địa chỉ ở Nhật (tiếng Nhật)', 'text', '東京都新宿区四谷1-6-1')}${fld('toi_dce', 'Địa chỉ ở Nhật (chữ Latin, cho tờ khai visa)', 'text', '1-6-1 YOTSUYA, SHINJUKU-KU, TOKYO')}${fld('toi_dt', 'Số điện thoại', 'text', '090-1234-5678')}
     ${fld('toi_nghe', 'Nghề nghiệp', HS.INV_JOBS.map(j => [j[0], j[1]]))}${fld('toi_ct', 'Tên công ty (tiếng Nhật)', 'text', '株式会社さくら')}${fld('toi_tc', 'Tư cách lưu trú (như thẻ cư trú)', HS.STATUS.map(x => [x[0], x[1]]))}</div></section>
@@ -290,6 +292,7 @@ function thieu(s){
 function vGiay(s){
   const d = docsOf(s), miss = thieu(s), n = days(d.S.trip.arr, d.S.trip.dep).length;
   return `<section class="card"><h2>Giấy đã điền sẵn</h2><p class="lead">Chữ màu đen, đặt đúng vào từng ô của mẫu chính thức. Xem trước bên dưới, rồi tải PDF hoặc mở để in. In khổ A4, chọn tỉ lệ 100% (không chọn "vừa trang").</p>
+    <p class="small">${s === 'nam' ? 'Bộ này chỉ có giấy của mẹ vợ và chị hai của vợ. Giấy của mẹ bạn nằm ở <a href="#bac">Bộ miền Bắc</a>.' : 'Bộ này chỉ có giấy của mẹ bạn. Giấy của mẹ vợ và chị hai nằm ở <a href="#nam">Bộ miền Nam</a>.'} Thông tin của bạn nằm ở thư bảo lãnh, lịch trình và tờ khai visa. Trong thư mời, ô người mời ghi 「省略」 (lược bỏ) vì bạn cũng là người bảo lãnh.</p>
     ${miss.length ? `<div class="dnote">Còn ${miss.length} ô chưa nhập: ${esc(miss.slice(0, 8).join(', '))}${miss.length > 8 ? '…' : ''}. <a href="#nhap">Nhập thông tin</a></div>` : '<div class="dok">Đã nhập đủ thông tin cho bộ này.</div>'}
     ${n > 90 ? '<div class="dnote">Ngày đến và ngày về đang cách nhau quá 90 ngày.</div>' : ''}
     <div class="dacts"><button class="btn pri" data-pdf="${s}">Tải cả bộ PDF</button><button class="btn" data-print="${s}">Mở cả bộ để in</button></div>
