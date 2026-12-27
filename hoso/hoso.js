@@ -8,7 +8,7 @@ let S = null;
 function deepFill(base, v){ if (!v || typeof v !== 'object' || Array.isArray(v)) return v === undefined ? base : v; const o = Object.assign({}, base); for (const k in v) o[k] = (base && typeof base[k] === 'object' && !Array.isArray(base[k])) ? deepFill(base[k], v[k]) : v[k]; return o; }
 /* Gắn người mời (Tôi) và người được mời (từ tab Người nhà) vào S, không lưu trùng */
 function sync(){
-  const D = HV.data, me = D.people.find(p => p.me), ids = (S.invitees || []).map(String);
+  const D = {people:[]}, me = D.people.find(p => p.me), ids = (S.invitees || []).map(String);
   const apps = ids.map(id => D.people.find(p => String(p.id) === id && !p.me)).filter(Boolean).map(HP.personToApp);
   Object.defineProperty(S, 'inv', {value:HP.meToInv(me), configurable:true, enumerable:false, writable:true});
   Object.defineProperty(S, '_apps', {value:apps, configurable:true, enumerable:false, writable:true});
@@ -103,15 +103,11 @@ async function doDownload(btn, id, pk){
 
 /* ---------- Phần khung ---------- */
 const forms = () => Object.keys(P.FORMS).filter(id => !P.FORMS[id].show || P.FORMS[id].show(S));
+/* Trang này giờ chỉ còn phần "cách điền từng tờ", mở từ tab Đón bố mẹ và Thủ Tục Ở Nhật */
 function hero(){
-  const C = P.checklist(S), all = [...C.jp, ...C.vn], k = P.KAN[S.kan] || P.KAN.hanoi;
-  const total = all.reduce((s, x) => s + (x.q || 0), 0);
-  const h = location.hash.slice(1) || 'ds', on = x => (h === x || h.startsWith(x + '-')) ? 'on' : '';
-  return `<section class="card hero"><div class="crumb"><a href="./">Bộ hồ sơ</a> · ${esc(P.crumb)}</div><h1>${esc(P.title)}</h1>
-    <p>${esc(P.sub)}. ${S.pay === 'me' ? 'Bạn ở Nhật mời và trả chi phí.' : 'Bố mẹ tự trả chi phí.'}</p>
-    <div class="quad"><div class="qd"><small>Người nộp</small><b>${esc(P.whoVi(S).replace(/^./, c => c.toUpperCase()))}, tại Việt Nam</b></div><div class="qd"><small>Nơi nộp</small><b>${esc(k.vi)}</b></div>
-    <div class="qd"><small>Tổng số giấy</small><b>${all.length} loại · ${total} bản</b></div><div class="qd"><small>Thời gian xét</small><b>Khoảng 1 tuần</b></div></div>
-    <nav class="seg" aria-label="Phần"><a href="#ds" class="${on('ds')}">Checklist</a><a href="#tt" class="${on('tt')}">Người & chuyến đi</a><a href="#thu" class="${on('thu')}">Thư mời</a><a href="#to" class="${on('to') || on('f') || on('h')}">Tờ khai, hướng dẫn</a></nav></section>`;
+  const id = (location.hash.slice(1).split('-')[1]) || 'shohei';
+  return `<section class="card hero"><div class="crumb"><a href="don.html">Đón bố mẹ</a> · Cách điền</div><h1>Cách điền từng tờ</h1><p>${esc(P.sub)}.</p>
+    <nav class="seg" aria-label="Tờ khai">${Object.keys(P.FORMS).map(k => `<a href="#h-${k}" class="${k === id ? 'on' : ''}">${esc(P.FORMS[k].t)}</a>`).join('')}</nav></section>`;
 }
 function src(){ return `<p class="src">Nguồn: ${P.sources.map(s => `<a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ')}. Mẫu trắng tải ngày 01/12/2026.</p>`; }
 
@@ -298,7 +294,7 @@ function vGuide(id){
     <div class="ex ${sample ? 'sample' : ''}"><i>${sample ? 'Ví dụ mẫu:' : 'Ví dụ:'}</i>${esc(show)}</div>${(vn || g.exvi) ? `<div class="exvi">Nghĩa: ${esc(vn || g.exvi)}</div>` : ''}${g.cx ? `<div class="note">${esc(g.cx)}</div>` : ''}</div></li>`; }).join('');
   return hero() + `<section class="card"><div class="crumb">Hướng dẫn</div><h2>Cách điền ${esc(F.t.toLowerCase())} <span class="jp">${esc(F.j)}</span>${F.side === 'vn' ? '<span class="forpar">Người sang điền ở Việt Nam</span>' : ''}</h2>
     <div class="legend"><span><i class="lg ok"></i>Đã có thông tin: chép y</span><span><i class="lg link"></i>Phải trùng với giấy khác</span><span><i class="lg ex"></i>Chưa có: đây là ví dụ, tự ghi của mình</span></div><p class="small">${F.lang === 'en' ? 'Viết chữ IN HOA, không dấu, giống hệt hộ chiếu. ' : ''}Mỗi ô có ví dụ: chép theo, thay bằng thông tin của mình. Ví dụ lấy từ thông tin bạn đã nhập; ô chưa nhập hiện ví dụ mẫu màu nhạt.</p>${personTabs(id, 'h')}
-    <div class="acts"><button class="btn" data-print="guide">In hướng dẫn</button><button class="btn pri" data-gpdf="${id}" data-p="${p.k}">Tải PDF cho bố mẹ</button><a class="btn" href="#f-${id}">Đánh máy</a></div></section>
+    <div class="acts"><button class="btn" data-print="guide">In hướng dẫn</button><button class="btn pri" data-gpdf="${id}" data-p="${p.k}">Tải PDF cho bố mẹ</button></div></section>
     <div class="wz"><section class="card">${F.pages.map((_, i) => sheetHtml(id, i, p, (P.G[id] || []).filter(g => g.pg === i))).join('<div style="height:12px"></div>')}<p class="small">Ảnh: mẫu chính thức của 外務省, số màu cam là thứ tự giải thích.</p></section>
     <section class="card"><ul class="gl">${list}</ul></section></div>`;
 }
@@ -356,8 +352,8 @@ addEventListener('afterprint', () => document.body.classList.remove('pr'));
 
 /* ---------- Điều hướng ---------- */
 function render(){
-  if (!S || !HV.unlocked) return; sync(); HV.header('hoso');
-  const h = location.hash.slice(1) || 'ds', [v, id] = h.split('-');
+  if (!S) return; sync(); HV.header('hoso');
+  let [v, id] = location.hash.slice(1).split('-'); if (v !== 'h' || !P.FORMS[id]){ history.replaceState(null, '', '#h-shohei'); v = 'h'; id = 'shohei'; }
   let html;
   if (v === 'tt') html = vInfo();
   else if (v === 'thu') html = vLetter();
@@ -402,13 +398,7 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-gpdf]'); if (g){ guidePdf(g, g.dataset.gpdf, g.dataset.p); return; }
   const pr = e.target.closest('[data-print]'); if (pr){ pr.dataset.print === 'checklist' ? printChecklist() : printGuide(location.hash.slice(1).split('-')[1]); }
 });
-function start(){
-  const D = HV.data; D.cases.bome = deepFill(P.blank(), D.cases.bome || {}); S = D.cases.bome;
-  if (!S.date){ const n = new Date(); S.date = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; }
-  render();
-}
-document.addEventListener('hv-open', start);
-document.addEventListener('hv-lock', () => { S = null; $('#app').innerHTML = ''; });
 window.HS = {S:() => S, makePdf, render, shot:{SH, draw:shDraw}};
-HV.header('hoso'); HV.boot();
+/* chỉ xem hướng dẫn nên không mở kho dữ liệu, không ghi gì xuống máy */
+HV.header('hoso'); S = P.blank(); render();
 })();

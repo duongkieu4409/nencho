@@ -238,8 +238,8 @@ document.addEventListener('click', async e => {
 /* ---------- Đầu trang: tên web, tab lớn, nút Cài đặt ---------- */
 function header(active){
   const h = $('#hdr'); if (!h) return;
-  h.innerHTML = `<header class="top"><a class="brand" href="../">Giấy Tờ Thủ Tục Ở Nhật</a><button class="gear" id="gear" aria-haspopup="dialog">⚙ Cài đặt</button></header>
-    <nav class="bt" aria-label="Phần lớn"><a href="thu-tuc.html">Thủ Tục Ở Nhật</a><a href="../">Hành chính</a><a href="./#lib" class="${active === 'hoso' ? 'on' : ''}" ${active === 'hoso' ? 'aria-current="page"' : ''}>Bộ hồ sơ</a><a href="./#plan" class="${active === 'plan' ? 'on' : ''}" ${active === 'plan' ? 'aria-current="page"' : ''}>Kế hoạch</a><a href="don.html">Đón bố mẹ</a></nav>
+  h.innerHTML = `<header class="top"><a class="brand" href="thu-tuc.html">Giấy Tờ Thủ Tục Ở Nhật</a><button class="gear" id="gear" aria-haspopup="dialog">⚙ Cài đặt</button></header>
+    <nav class="bt" aria-label="Phần lớn"><a href="thu-tuc.html">Thủ Tục Ở Nhật</a><a href="don.html">Đón bố mẹ</a><a href="them.html">Thêm thủ tục</a></nav>
     <div class="hvb" id="hvBanner" hidden></div>`;
   banner();
 }
@@ -250,7 +250,7 @@ function settingsModal(){
     <div class="thm"><button data-theme-pick="1"><div class="pv pv1"><i></i><i></i><i></i></div><b>1. Dark Bento</b><small>Tối, phẳng, viền mảnh</small></button>
     <button data-theme-pick="2"><div class="pv pv2"><i></i><i></i><i></i></div><b>2. Apple Glass</b><small>Kính mờ, nền nhiều màu</small></button></div>
     <div id="aiAcc"></div>
-    <a class="mlink" href="./#bm">Bảo mật →</a><button class="mclose" data-close>Xong</button></div>`;
+    <button class="mclose" data-close>Xong</button></div>`;
   document.body.appendChild(m); setTheme(document.body.dataset.t); aiAcc();
   m.addEventListener('click', e => { const t = e.target.closest('[data-theme-pick]'); if (t) setTheme(t.dataset.themePick);
     if (e.target.closest('[data-ai-out]')){ window.AITim.dangXuat(); aiAcc(); return; }

@@ -64,3 +64,19 @@
   .ti{flex-wrap:wrap}.ti label{flex:1 1 calc(100% - 40px)}.tk{margin-left:30px}
 }
 @media (min-width:801px){.tmb{display:none}.wrap.twr{padding-bottom:16px}}
+.tc .da{background:var(--ok-soft);border-color:var(--ok)}
+/* tab Thêm thủ tục */
+.hh{font-size:24px;margin:0 0 6px}.h2{font-size:18px;margin:26px 4px 12px}
+#fd label{display:block;font-weight:600;margin:14px 0 6px}
+#fd textarea{width:100%;box-sizing:border-box;padding:13px 15px;border-radius:16px;border:1px solid var(--line-2);background:var(--sunken);color:var(--ink);font-size:16px;line-height:1.55;resize:vertical}
+#fd textarea:focus{outline:2px solid var(--ink);outline-offset:1px}#fd textarea::placeholder{color:var(--ink-3)}
+.hb{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px}.hb span{color:var(--ink-2)}#fd .tnote{margin:12px 0 0}
+.hy{padding:0;overflow:hidden}.hy>*:not(.hyh){margin-left:20px;margin-right:20px}.hy>.tc{margin-top:16px;margin-bottom:20px}.hy h3{font-size:15px;margin-top:18px;margin-bottom:4px;color:var(--ink-2)}
+.hyh{display:block;width:100%;border:0;background:none;color:inherit;text-align:left;padding:16px 20px;cursor:pointer}.hyh b{display:block;font-size:17px}.hyh small{color:var(--ink-3);font-size:14px}
+.hy .tpr{width:calc(100% - 40px);margin-top:10px;color:var(--ink)}.hy .tnote{margin-top:14px}.hy .ti label{cursor:default;overflow-wrap:anywhere}
+.hl{margin:4px 0;padding-left:20px;overflow-wrap:anywhere}.hl a,.hy .tnote a,.hy .small a{color:inherit}
+.hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin:10px 0 18px}
+.hg button{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:inherit;text-align:left;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.hg button:hover{background:var(--sel)}.hg b{font-size:16px}.hg .jp{font-size:13.5px;color:var(--ink-3)}.hg small{font-size:14px;color:var(--ink-2)}
+#app button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.hy .ti .tk{padding-left:0;margin-left:0}
