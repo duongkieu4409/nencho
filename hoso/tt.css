@@ -1,0 +1,66 @@
+/* Tab "Thủ Tục Ở Nhật". Mọi lớp bắt đầu bằng t để không đụng hoso.css */
+.tw{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
+#ds{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 12px;position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto}
+.tsh{display:flex;justify-content:space-between;align-items:center;padding:0 6px 10px;font-size:17px}
+.te{display:flex;align-items:center;border-radius:14px;margin-bottom:4px}.te.on{background:var(--sel)}
+.te button{border:0;background:none;color:inherit;cursor:pointer;text-align:left;padding:10px;min-height:44px}
+.te button:first-child{flex:1}.te b,.te small{display:block}.te b{font-weight:600}.te small{font-size:13px;color:var(--ink-3)}
+.te .tx{font-size:13px;color:var(--ink-3);text-decoration:underline}
+.tq{margin:12px 8px 0;min-height:32px;text-align:left}
+#dsn{display:none}
+.tcw{background:var(--surface);border:1px solid var(--line);border-radius:20px;min-height:calc(100dvh - 170px);display:flex;flex-direction:column}
+#chat{flex:1;padding:20px;display:flex;flex-direction:column;gap:11px}
+#cau{display:flex;flex-direction:column;gap:11px}
+.tm{max-width:min(80%,620px);align-self:flex-start;background:var(--sunken);border-radius:18px 18px 18px 5px;padding:11px 16px;overflow-wrap:anywhere}
+.tm small{display:block;font-size:13px;color:var(--ink-3)}
+.tm .tgiup{display:block;font-size:14px;color:var(--ink-2);margin-top:4px}
+.tm.tu{align-self:flex-end;background:var(--accent);color:#0E0F13;border-radius:18px 18px 5px 18px;font-weight:600}
+.tm .ts{border:0;background:none;color:#3f3f46;font-size:13px;text-decoration:underline;cursor:pointer;padding:4px 0 4px 12px;font-weight:400}
+.tm.tl{background:var(--warn-soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--warn)}
+.tnhom{font-size:14px;font-weight:600;color:var(--ink-3);margin:8px 0 -3px}
+.tn{font-size:13.5px;color:var(--ink-3);margin:4px 0}
+.tc{display:flex;flex-wrap:wrap;gap:8px}
+.tc button,.tc a{display:inline-flex;align-items:center;min-height:42px;padding:7px 16px;border-radius:999px;border:1px solid var(--line-2,rgba(242,240,234,.24));background:transparent;color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;text-align:left}
+.tc button:hover,.tc a:hover{background:var(--sel)}
+.tc .mo{color:var(--ink-2);border-style:dashed}
+.tc .chinh{background:var(--accent);color:#0E0F13}
+.tw button:focus-visible,.tw a:focus-visible,.tw input:focus-visible,.txem button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#f{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-radius:0 0 20px 20px;border-top:1px solid var(--line)}
+#o{flex:1;min-width:0;height:48px;border-radius:999px;border:1px solid var(--line-2,rgba(242,240,234,.24));background:var(--sunken);padding:0 18px;font-size:16px}
+#o::placeholder{color:var(--ink-3)}
+#f button{height:48px}
+.tb fieldset{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.tb legend{font-weight:600;padding:0 6px}.tb label{font-size:14px;color:var(--ink-2);display:block}
+.tb input,.tb select{display:block;width:100%;height:44px;border-radius:12px;border:1px solid var(--line-2,rgba(242,240,234,.24));background:var(--sunken);padding:0 12px;font-size:16px;margin-top:4px;color:var(--ink)}
+.tb select option{color:#111;background:#fff}
+.tkq{border:1px solid var(--line);border-radius:20px;padding:16px;background:var(--bg)}
+.tnote{background:var(--warn-soft);border-radius:14px;padding:11px 14px;margin-bottom:10px;font-size:15px}
+.tnote .linkb{font-size:15px;min-height:28px}
+.tdl{display:flex;align-items:center;gap:14px;background:var(--accent);color:#0E0F13;border-radius:18px;padding:14px 16px}
+.tdl div{flex:1}.tdl b,.tdl small{display:block}.tdl b{font-size:17px}.tdl small{font-size:14px}
+.tdl button{border:0;border-radius:999px;background:#0E0F13;color:#fff;font-weight:700;min-height:46px;padding:0 22px;cursor:pointer;white-space:nowrap}
+.tkq h3{font-size:16px;color:var(--warn);margin:18px 0 4px}.tkq h3.w{color:var(--ok)}
+.ti{display:flex;gap:11px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.ti input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--ok)}
+.ti label{flex:1;min-width:0;cursor:pointer}.ti label b{font-weight:600}.ti small{display:block;font-size:14px;color:var(--ink-2)}
+.tk{display:flex;gap:4px;flex:none}.tk button,.tk a{border:0;background:none;color:var(--ink);text-decoration:underline;font-weight:600;font-size:14.5px;cursor:pointer;padding:6px;min-height:36px;white-space:nowrap}
+.tqd{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:16px 0 10px}
+.tqd div{background:var(--raise);border-radius:14px;padding:11px 13px;font-size:15px}.tqd small{display:block;color:var(--ink-3);font-weight:600;font-size:13px}
+.tsl{margin-top:12px}.tsl div{display:grid;grid-template-columns:minmax(110px,34%) 1fr auto;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:start}.tsl span{color:var(--ink-3);font-size:14px}.tsl b{font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
+.tpr{width:100%;border-radius:12px;padding:10px;background:var(--sunken);border:1px solid var(--line)}
+.txem{position:fixed;inset:0;z-index:60;background:#1b1c20;display:flex;flex-direction:column}
+.txh{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}.txh b{flex:1;min-width:0}
+.txp{flex:1;overflow:auto;padding:4px 14px 30px}
+.tp{position:relative;max-width:900px;margin:0 auto 16px;background:#fff;aspect-ratio:595.28/841.89}
+.tp img,.tp canvas{position:absolute;inset:0;width:100%;height:100%}
+@media (max-width:800px){
+  .tw{display:block}
+  #ds{display:none;position:static;max-height:none;margin-bottom:10px}#ds.mo{display:block}
+  .tmb{display:flex;gap:8px;margin-bottom:10px}#dsn{display:inline-flex}
+  .tcw{background:none;border:0;min-height:calc(100dvh - 200px)}#chat{padding:4px 0 16px}
+  #f{margin:0 -16px;border-radius:0}.tm{max-width:88%}
+  .wrap.twr{padding-bottom:0}
+  .tdl{flex-wrap:wrap}.tdl button{width:100%}
+  .ti{flex-wrap:wrap}.ti label{flex:1 1 calc(100% - 40px)}.tk{margin-left:30px}
+}
+@media (min-width:801px){.tmb{display:none}.wrap.twr{padding-bottom:16px}}

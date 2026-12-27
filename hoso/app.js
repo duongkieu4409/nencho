@@ -135,7 +135,7 @@ const HINT = {list:'Bấm ▸ để mở list bên trong · + thêm list con · 
 function vPlan(){
   const N = D().plan; if (cur == null || !N.some(n => n.id === cur)) cur = N[0] ? N[0].id : null;
   const left = `<div class="nl"><div class="hd"><b>Sự kiện</b><button class="newn" data-act="newn">+ Mới</button></div>${N.map(n => { const c = cnt(n.items); return `<button class="ni${n.id === cur ? ' on' : ''}" data-n="${n.id}"><b>${esc(n.t)}</b><small>${n.items.length} việc · ${c[0]}/${c[1]} mục xong</small></button>`; }).join('') || '<p class="small" style="padding:8px">Chưa có sự kiện nào.</p>'}
-    <div class="lockn"><span>Muốn làm thủ tục mới? Chọn ở <a href="#lib">Bộ hồ sơ</a> rồi bấm "Thêm vào Kế hoạch".</span></div></div>`;
+    <div class="lockn"><span>Muốn làm thủ tục mới? Hỏi ở <a href="thu-tuc.html">Thủ Tục Ở Nhật</a> rồi bấm "Chuyển sang Kế hoạch", hoặc chọn ở <a href="#lib">Bộ hồ sơ</a>.</span></div></div>`;
   const n = note(); if (!n) return `<div class="notes">${left}<div class="nd"><p class="small">Bấm "+ Mới" để tạo sự kiện, hoặc thêm từ Bộ hồ sơ.</p></div></div>`;
   const body = vw === 'list' ? `<div id="tree">${n.items.map((x, i) => rowH(x, '' + i, 0)).join('')}</div><div class="bar2"><button data-a="">+ Thêm việc</button><button data-act="deln">Xoá sự kiện này</button></div>` : vw === 'board' ? boardH(n) : vw === 'time' ? timeH(n) : vw === 'step' ? stepH(n) :
     `<div class="mm"><div class="root"><span class="lb"><span contenteditable="true" data-e="#">${esc(n.t)}</span><button class="ma" data-a="" title="Thêm nhánh">＋</button></span><ul>${n.items.map((x, i) => mmH(x, '' + i)).join('')}</ul></div></div>`;
@@ -253,7 +253,14 @@ function render(){
 }
 async function zipHint(v){ const r = $('#zipres'); if (!r) return; const a = await HP.zipLookup(v).catch(() => ''); r.textContent = a ? 'Địa chỉ: ' + a + ' (web sẽ điền vào câu tiếp)' : ''; }
 addEventListener('hashchange', () => { dp = ''; render(); scrollTo(0, 0); });
-document.addEventListener('hv-open', () => {
+/* Danh sách giấy chuyển từ tab Thủ Tục Ở Nhật: chỉ có tên thủ tục và tên giấy */
+function nhanTT(){
+  let l; try { l = JSON.parse(localStorage.getItem('tt-ke-hoach')) || []; } catch(e){ return; }
+  if (!Array.isArray(l) || !l.length) return;
+  l.forEach((x, i) => { const id = Date.now() + i; D().plan.unshift({id, t:String(x.t), k:'free', items:(x.items || []).map((g, j) => T(String(g.t), (g.c || []).map(c => T(String(c.t), [], {ok:c.ok})), {o:1, d:j ? '' : x.han}))}); cur = id; });
+  HV.save(); localStorage.removeItem('tt-ke-hoach');
+}
+document.addEventListener('hv-open', () => { nhanTT();
   const d = D(); if (d.legacyBome && !d.people.length){ d.people = HP.fromLegacy(d.legacyBome); d.cases.bome = Object.assign({}, d.legacyBome, {invitees:d.people.filter(p => !p.me).map(p => p.id)}); delete d.legacyBome; HV.save(); }
   render();
 });

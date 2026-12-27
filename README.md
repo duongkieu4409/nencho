@@ -34,3 +34,5 @@ Phần 年末調整 gồm các tờ:
 - Số liệu theo 国税庁「令和8年分 年末調整のしかた」. Ảnh mẫu giấy: 国税庁, 出入国在留管理庁. Dữ liệu mã bưu điện: YubinBango (dựa trên 日本郵便). Icon: Lucide.
 
 App chỉ là công cụ hỗ trợ. Mục ghi “Cần xác nhận” hãy hỏi công ty hoặc 税務署.
+
+Thêm thủ tục cho chatbot: đọc `hoso/THEM-THU-TUC.md`.

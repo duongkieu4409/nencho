@@ -1,0 +1,308 @@
+/* Tab "Thủ Tục Ở Nhật": chatbot hỏi từng câu, ra danh sách giấy, tự điền PDF.
+   Mọi thứ chạy trên máy người dùng, không gửi câu trả lời đi đâu.
+   Thủ tục nằm ở các file tt-*.js, gọi TT.them({...}). Cách viết một thủ tục: xem THEM-THU-TUC.md. */
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const LS = {get(k, d){ try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }};
+try { const t = (localStorage.getItem('bhs-theme') || '').replace(/"/g, ''); if (t) document.body.dataset.t = t; } catch(e){}
+/* bỏ dấu, chữ thường, gọn khoảng trắng: dùng để so tin nhắn */
+const nm = s => String(s || '').normalize('NFKC').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+
+/* ---------- Đọc câu trả lời gõ tay ---------- */
+const pad = n => String(n).padStart(2, '0');
+const DOC = {
+  ngay(t){
+    const s = nm(t).replace(/nam|thang|ngay/g, ' ').replace(/[年月日]/g, ' '), n = (s.match(/\d+/g) || []).map(Number); let d, m, y;
+    if (n.length === 1 && /^\d{8}$/.test(s.trim())){ const x = s.trim(); if (+x.slice(0, 4) > 1900 && +x.slice(4, 6) <= 12) [y, m, d] = [+x.slice(0, 4), +x.slice(4, 6), +x.slice(6)]; else [d, m, y] = [+x.slice(0, 2), +x.slice(2, 4), +x.slice(4)]; }
+    else if (n.length === 3){ if (n[0] > 31) [y, m, d] = n; else [d, m, y] = n; }
+    else return {loi:'Tôi chưa đọc được ngày. Bạn ghi ngày/tháng/năm, ví dụ 12/5/1998.'};
+    const x = new Date(Date.UTC(y, m - 1, d));
+    if (y < 1900 || y > 2100 || x.getUTCFullYear() !== y || x.getUTCMonth() !== m - 1 || x.getUTCDate() !== d) return {loi:'Ngày này không có thật. Bạn ghi lại theo ngày/tháng/năm, ví dụ 12/5/1998.'};
+    return {v:`${y}-${pad(m)}-${pad(d)}`};
+  },
+  ten(t){
+    const v = String(t).normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'D').toUpperCase().replace(/\s+/g, ' ').trim();
+    if (!/^[A-Z][A-Z '\-]*$/.test(v)) return {loi:'Họ tên chỉ gồm chữ cái, giống trang thông tin của hộ chiếu. Bạn ghi lại nhé.'};
+    if (!v.includes(' ')) return {loi:'Bạn ghi đủ cả họ và tên nhé, ví dụ Nguyễn Văn A.'};
+    return {v};
+  },
+  latin(t){ return {v:String(t).normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[đĐ]/g, 'D').toUpperCase().trim()}; },
+  dt(t){ const v = String(t).normalize('NFKC').replace(/[^\d+]/g, ''); if (v.replace('+', '').length < 9 || v.length > 15) return {loi:'Số điện thoại chưa đủ số. Bạn ghi lại nhé, ví dụ 090-1234-5678.'};
+    return {v:/^0[5-9]0\d{8}$/.test(v) ? v.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3') : /^0[36]\d{8}$/.test(v) ? v.replace(/^(\d{2})(\d{4})(\d{4})$/, '$1-$2-$3') : String(t).normalize('NFKC').trim()}; },
+  hochieu(t){ const v = String(t).normalize('NFKC').toUpperCase().replace(/[\s\-]/g, ''); return /^[A-Z0-9]{6,10}$/.test(v) && /\d{5}/.test(v) ? {v} : {loi:'Số hộ chiếu thường gồm 1 chữ và 7 đến 8 số, ví dụ C1234567. Bạn xem lại nhé.'}; },
+  the(t){ const v = String(t).normalize('NFKC').toUpperCase().replace(/[\s\-]/g, ''); return /^[A-Z]{2}\d{8}[A-Z]{2}$/.test(v) ? {v} : {loi:'Số thẻ cư trú gồm 2 chữ, 8 số, 2 chữ, ví dụ AB12345678CD. Số này ở góc trên bên phải mặt trước thẻ.'}; },
+  han(t){ return {v:nm(t).replace(/\s*nam\s*/g, '年').replace(/\s*thang\s*/g, '月').trim()}; },
+  chu(t){ return {v:String(t).normalize('NFC').trim()}; },
+};
+const ngayVN = v => /^\d{4}-\d\d-\d\d$/.test(v || '') ? v.split('-').reverse().join('/') : (v || '');
+const hom = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+/* lùi n tháng; nếu tháng đó không có ngày ấy thì lấy ngày cuối tháng */
+const luiThang = (v, n) => { const [y, m, d] = v.split('-').map(Number), last = new Date(Date.UTC(y, m - n, 0)).getUTCDate(), x = new Date(Date.UTC(y, m - 1 - n, Math.min(d, last))); return x.toISOString().slice(0, 10); };
+
+/* ---------- Kho thủ tục, cuộc chat, thông tin dùng chung ---------- */
+const TTS = [], NGOAI = [];
+let C = LS.get('tt-chat', []), P = LS.get('tt-nguoi', {}), cur = null, nhapLoi = '', tam = [], moDs = false, chao = [];
+if (!Array.isArray(C)) C = [];
+const luu = () => { if (!LS.set('tt-chat', C)) nhapLoi = 'Máy không lưu được (bộ nhớ trình duyệt đầy hoặc đang ở chế độ riêng tư). Đóng trang là mất.'; LS.set('tt-nguoi', P); };
+const tt = s => TTS.find(x => x.id === s.tt);
+const HOI_LAI = {id:'dunglai', nhan:'Dùng lại thông tin', hoi:(a, s) => `Tôi đã có ${s.co.map(k => TEN[k] || k).slice(0, 6).join(', ')}${s.co.length > 6 ? ` và ${s.co.length - 6} mục khác` : ''} từ lần trước. Dùng lại nhé?`, chon:[['co', 'Dùng lại', /dung|duoc|ok|co|uh|yes/], ['khong', 'Nhập mới', /khong|moi|nhap/]]};
+const TEN = {};
+/* danh sách câu hỏi đang áp dụng cho cuộc chat này */
+function hoiCua(s){
+  const t = tt(s); if (!t) return [];
+  let q = t.hoi.filter(x => !x.khi || x.khi(s.a));
+  if (s.co && s.co.length){ const i = q.findIndex(x => x.chung); if (i >= 0) q = [...q.slice(0, i), HOI_LAI, ...q.slice(i)]; }
+  return q;
+}
+const daTra = (s, q) => q.id in s.a;
+const dung = s => { const t = tt(s); return t && t.dung ? t.dung(s.a) : null; };
+const hienTai = s => dung(s) ? null : hoiCua(s).find(q => !daTra(s, q)) || null;
+const giaTri = (f, s) => typeof f === 'function' ? f(s.a, s) : f;
+function hien(q, v){
+  if (v === '' || v == null) return 'Bỏ qua';
+  if (q.chon){ const o = q.chon.find(x => x[0] === v); if (o) return o[1]; }
+  if (q.kieu === 'ngay') return ngayVN(v);
+  if (q.kieu === 'bang') return v.length ? v.map(r => q.cot.map(c => c.chon ? (c.chon.find(o => o[0] === r[c.id]) || ['', ''])[1] : r[c.id]).filter(Boolean).join(', ')).join('\n') : 'Không có';
+  return String(v);
+}
+function batDau(id, a){
+  const t = TTS.find(x => x.id === id), co = t.hoi.filter(q => q.chung && P[q.id] != null && P[q.id] !== '' && (!q.khi || q.khi(P))).map(q => q.id);
+  const s = {id:Date.now().toString(36), tt:id, a:Object.assign({}, a), co, tu:{}, ok:{}, luc:hom()};
+  C.unshift(s); cur = s; tam = []; nhapLoi = ''; luu(); veHet(); xuong();
+}
+function tra(q, v){
+  const s = cur; s.a[q.id] = v; delete s.tu[q.id]; tam = []; nhapLoi = '';
+  if (q === HOI_LAI || q.id === 'dunglai'){ if (v === 'co') s.co.forEach(k => { if (P[k] != null && !(k in s.a)){ s.a[k] = P[k]; s.tu[k] = 1; } }); }
+  else if (q.chung && v !== '') P[q.id] = v;
+  s.luc = hom(); luu(); veHet(); xuong();
+}
+/* Tìm lựa chọn khớp tin nhắn: đúng chữ trước, rồi đến từ khoá */
+function khop(chon, t){
+  const n = nm(t); if (!n) return null;
+  /* chỉ gõ số: lựa chọn có số trong tên thì so theo số đó, không có thì hiểu là thứ tự nút */
+  if (/^\d+$/.test(n)){ if (!chon.some(o => /\d/.test(o[1]))) return chon[+n - 1] || null; const c = chon.filter(o => (o[1].match(/\d+/) || [])[0] === n); return c.length === 1 ? c[0] : null; }
+  return chon.find(o => nm(o[1]) === n) || chon.filter(o => o[2] && o[2].test(n))[0] || (n.length >= 3 ? chon.find(o => nm(o[1]).includes(n)) : null) || null;
+}
+const HOI_RE = /\?|bao nhieu|o dau|khi nao|bao lau|la gi|the nao|lam sao|may tien|can gi|tai sao/;
+function hoiDap(s, t){ const n = nm(t), l = (tt(s).hoidap || []); return l.find(x => x[1].test(n)); }
+
+function gui(txt){
+  const t = txt.trim(); if (!t) return;
+  if (!cur) return moDau(t);
+  const s = cur, q = hienTai(s), n = nm(t);
+  const hd = hoiDap(s, t);
+  if (hd && (!q || HOI_RE.test(n))){ tam.push(['u', t], ['b', giaTri(hd[2], s)]); veHet(); return xuong(); }
+  if (!q){
+    const k = timTT(t);
+    if (k.length){ tam.push(['u', t], ['chon', k]); }
+    else tam.push(['u', t], ['b', 'Thủ tục này đã hỏi xong. Bạn bấm một câu hỏi gợi ý bên dưới, bấm "Sửa thông tin" để sửa, hoặc bấm "+ Mới" để làm thủ tục khác.']);
+    veHet(); return xuong();
+  }
+  if (/^(bo qua|chua biet|khong biet|de sau|skip)$/.test(n) && q.boqua !== false) return tra(q, '');
+  if (HOI_RE.test(n) && /\?|la gi|the nao|lam sao/.test(n)){ tam.push(['u', t], ['b', giaTri(q.giup, s) || 'Câu này tôi chưa có câu trả lời sẵn. Bạn gọi Trung tâm thông tin cư trú 0570-013904 (có tiếng Việt), hoặc bấm Bỏ qua để điền sau.']); veHet(); return xuong(); }
+  if (q.kieu === 'bang'){ nhapLoi = 'Câu này bạn điền vào các ô ở trên rồi bấm Xong.'; return veHet(); }
+  if (q.chon){
+    const o = khop(q.chon, t); if (o) return tra(q, o[0]);
+    if (q.khac && !/^\d+$/.test(n)){ const r = DOC[q.kieu || 'chu'](t), l = !r.loi && q.xem ? q.xem(r.v, s.a) : r.loi; if (l) nhapLoi = l; else return tra(q, r.v); }
+    else nhapLoi = 'Tôi chưa hiểu ý này. Bạn bấm một gợi ý ở trên, hoặc nhắn lại bằng từ khác.';
+    veHet(); return xuong();
+  }
+  const r = DOC[q.kieu || 'chu'](t); if (!r.loi && q.xem){ const l = q.xem(r.v, s.a); if (l) r.loi = l; }
+  if (r.loi){ nhapLoi = r.loi; veHet(); return xuong(); }
+  tra(q, r.v);
+}
+
+/* ---------- Chọn thủ tục ---------- */
+const timTT = t => { const n = nm(t); return [...TTS, ...NGOAI].filter(x => nm(x.ten) === n || x.tu.test(n)); };
+function moDau(t){
+  const k = timTT(t); chao.push(['u', t]);
+  const trong = k.filter(x => x.hoi);
+  if (trong.length === 1){ const x = trong[0]; chao = []; return batDau(x.id, x.doan ? x.doan(nm(t)) : {}); }
+  if (k.length === 1 && !k[0].hoi) chao.push(['ngoai', k[0]]);
+  else if (k.length) chao.push(['b', 'Bạn muốn làm thủ tục nào trong số này?'], ['chon', k]);
+  else chao.push(['chua', t]);
+  veHet(); xuong();
+}
+const prompt = t => `Thêm thủ tục vào web Giấy Tờ Thủ Tục Ở Nhật (repo duongkieu4409/nencho, đọc file hoso/THEM-THU-TUC.md trước).
+Tên thủ tục: ${t}
+Dành cho: người Việt đang sống ở Nhật
+Tìm: trang chính thức, danh sách giấy theo từng trường hợp, link tải mẫu đơn, nơi nộp, lệ phí, thời gian xét.
+Tự điền: mọi ô trên mẫu đơn mà web đã hỏi. Để trống chữ ký, ngày ký, chỗ dán ảnh.
+Trước khi đăng: gửi tôi bản nháp kèm nguồn và những chỗ chưa chắc.`;
+
+/* ---------- Vẽ ---------- */
+const bot = h => `<div class="tm">${h}</div>`, nguoi = (h, x) => `<div class="tm tu"${x || ''}>${h}</div>`;
+const nut = (l, at) => `<div class="tc">${l.map((o, i) => `<button type="button" ${at(o, i)}>${esc(o[1] || o.ten)}</button>`).join('')}</div>`;
+const chuyen = l => l.map(([k, x]) => k === 'u' ? nguoi(esc(x)) : k === 'b' ? bot(x) : k === 'chon' ? nut(x, o => o.hoi ? `data-tt="${o.id}"` : `data-ng="${NGOAI.indexOf(o)}"`)
+  : k === 'ngoai' ? bot(`<b>${esc(x.ten)}</b> chưa chuyển sang chat. Web đang có trang hướng dẫn riêng cho thủ tục này.`) + `<div class="tc"><a href="${esc(x.link)}">Mở trang hướng dẫn</a></div>`
+  : bot(`Web chưa có thủ tục <b>${esc(x)}</b>, nên tôi không đoán giấy tờ.`) + bot('Trong lúc chờ, bạn hỏi Trung tâm thông tin cư trú (0570-013904, có tiếng Việt) hoặc xem trang của Cục Xuất nhập cảnh Nhật.') + `<div class="tc"><a href="https://www.moj.go.jp/isa/applications/index.html" target="_blank" rel="noopener">Trang chính thức ↗</a><button type="button" data-prompt="${esc(x)}">Chép prompt gửi Claude</button></div>`).join('');
+function vChao(){
+  const nh = [...new Set([...TTS, ...NGOAI].map(x => x.nhom))];
+  return bot('Chào bạn. Bạn muốn làm thủ tục gì? Bấm một gợi ý hoặc nhắn tin, ví dụ "đổi visa từ đặc định sang kỹ sư".')
+    + nh.map(g => `<div class="tnhom">${esc(g)}</div>` + nut([...TTS, ...NGOAI].filter(x => x.nhom === g), o => o.hoi ? `data-tt="${o.id}"` : `data-ng="${NGOAI.indexOf(o)}" class="mo"`)).join('')
+    + '<p class="tn">Nút viền mờ: thủ tục đang có trang hướng dẫn riêng, chưa chuyển sang chat.</p>' + chuyen(chao);
+}
+function vBang(q){
+  const rs = (cur.nhap && cur.nhap[q.id]) || [{}];
+  return `<div class="tb" data-bang="${q.id}">${rs.map((r, i) => `<fieldset><legend>${esc(q.dong || 'Dòng')} ${i + 1}${rs.length > 1 ? ` <button type="button" class="linkb" data-bx="${i}">Bỏ dòng này</button>` : ''}</legend>${q.cot.map(c => `<label>${esc(c.ten)}${c.chon ? `<select data-c="${c.id}" data-r="${i}"><option value="">Chọn</option>${c.chon.map(o => `<option value="${esc(o[0])}"${r[c.id] === o[0] ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>` : `<input data-c="${c.id}" data-r="${i}" value="${esc(r[c.id] || '')}" placeholder="${esc(c.vd || '')}" autocomplete="off">`}</label>`).join('')}</fieldset>`).join('')}
+    <div class="tc">${rs.length < (q.max || 10) ? '<button type="button" data-bt="1">+ Thêm dòng</button>' : ''}<button type="button" class="chinh" data-bd="1">Xong</button>${q.boqua === false ? '' : '<button type="button" data-boqua="1">Bỏ qua</button>'}</div></div>`;
+}
+function vChat(s){
+  const t = tt(s), qs = hoiCua(s), het = dung(s), ht = hienTai(s); let h = bot(`<b>${esc(t.ten)}</b> <span class="jp">${esc(t.jp)}</span><br>${t.mo || ''}`);
+  const dem = qs.filter(q => !s.tu[q.id]), tong = dem.length;
+  for (const q of qs){
+    if (!daTra(s, q)) break;
+    if (s.tu[q.id]) continue;
+    h += bot(esc(giaTri(q.hoi, s))) + nguoi(esc(hien(q, s.a[q.id])).replace(/\n/g, '<br>') + `<button type="button" class="ts" data-sua="${q.id}" aria-label="Sửa câu trả lời: ${esc(q.nhan)}">Sửa</button>`);
+    const n = q.nhac && s.a[q.id] !== '' && q.nhac(s.a[q.id], s.a); if (n) h += bot(n);
+  }
+  if (het) return h + bot(het) + chuyen(tam);
+  if (!ht) return h + vKq(s) + chuyen(tam);
+  h += chuyen(tam) + `<div id="cau">` + bot(`<small>Câu ${dem.indexOf(ht) + 1}/${tong}</small>${esc(giaTri(ht.hoi, s))}${ht.giup ? `<span class="tgiup">${giaTri(ht.giup, s)}</span>` : ''}`);
+  if (ht.kieu === 'bang') h += vBang(ht);
+  else { const goi = ht.chon || (giaTri(ht.goiy, s) || []).map(x => [x, x]);
+    h += `<div class="tc">${goi.map((o, i) => `<button type="button" data-ch="${i}">${esc(o[1])}</button>`).join('')}${ht.boqua === false ? '' : '<button type="button" class="mo" data-boqua="1">Bỏ qua</button>'}</div>`; }
+  return h + '</div>' + (nhapLoi ? `<div class="tm tl" role="alert">${esc(nhapLoi)}</div>` : '');
+}
+const taiLieu = s => tt(s).giay(s.a).filter(d => !d.khi || d.khi(s.a));
+function vKq(s){
+  const t = tt(s), G = t.canco(s.a), ds = taiLieu(s), bo = hoiCua(s).filter(q => s.a[q.id] === '' && q.id !== 'dunglai' && !q.nhe);
+  const it = (g, i, x, j) => { const k = i + '.' + j, d = x.f ? ds.findIndex(y => y.id === x.f) : -1;
+    return `<div class="ti"><input type="checkbox" id="ck${k}" data-ok="${k}"${s.ok[k] ? ' checked' : ''}><label for="ck${k}"><b>${esc(x.t)}</b>${x.j ? ` <span class="jp">${esc(x.j)}</span>` : ''}${x.d ? `<small>${x.d}</small>` : ''}</label><span class="tk">${d >= 0 ? `<button type="button" data-xem="${d}">Xem</button><button type="button" data-tai="${d}">Tải</button>` : ''}${x.l ? `<a href="${esc(x.l)}" target="_blank" rel="noopener">${esc(x.lt || 'Mẫu')} ↗</a>` : ''}</span></div>`; };
+  return bot(esc(t.xong ? t.xong(s.a) : 'Xong rồi. Đây là giấy cần chuẩn bị:'))
+    + `<div class="tkq">${bo.length ? `<div class="tnote">Còn ${bo.length} mục bạn bỏ qua nên trên giấy để trống: ${bo.map(q => `<button type="button" class="linkb" data-sua="${q.id}">${esc(q.nhan)}</button>`).join(', ')}.</div>` : ''}${(t.luuy ? t.luuy(s.a) : []).map(x => `<div class="tnote">${x}</div>`).join('')}
+    <div class="tdl"><div><b>Tải toàn bộ giấy tờ</b><small>1 file PDF: danh sách giấy, đơn đã điền, mẫu gửi công ty</small></div><button type="button" data-tai="all">Tải PDF</button></div>
+    ${G.map((g, i) => `<section><h3 class="${g.web ? 'w' : ''}">${esc(g.ten)}</h3>${g.ds.map((x, j) => it(g, i, x, j)).join('')}</section>`).join('')}
+    <div class="tqd">${t.tom(s.a).map(([k, v]) => `<div><small>${esc(k)}</small>${v}</div>`).join('')}</div>
+    <p class="tn">Để trống cho bạn viết tay: chữ ký, ngày ký, chỗ dán ảnh. Đọc lại từng ô trước khi ký, vì bạn chịu trách nhiệm về nội dung đơn. Danh sách giấy theo <a href="${esc(t.nguon[0][1])}" target="_blank" rel="noopener">${esc(t.nguon[0][0])} ↗</a>, kiểm tra ngày ${ngayVN(t.kiemtra)}.</p>
+    <div class="tc"><button type="button" data-kh="1">${s.kh ? 'Đã chuyển sang Kế hoạch' : 'Chuyển sang Kế hoạch'}</button><button type="button" data-tt-sua="1">Sửa thông tin</button></div>
+    ${s.suaMo ? `<div class="tsl">${hoiCua(s).filter(q => daTra(s, q) && q.id !== 'dunglai').map(q => `<div><span>${esc(q.nhan)}</span><b>${esc(hien(q, s.a[q.id]))}</b><button type="button" class="linkb" data-sua="${q.id}">Sửa</button></div>`).join('')}</div>` : ''}</div>`
+    + `<div class="tc">${(t.hoidap || []).map((x, i) => `<button type="button" data-hd="${i}">${esc(x[0])}</button>`).join('')}</div>`;
+}
+function vDs(){
+  return `<div class="tsh"><b>Đã hỏi</b><button type="button" class="btn sm pri" data-moi="1">+ Mới</button></div>
+    ${C.map(s => { const t = tt(s); if (!t) return ''; const q = hienTai(s), con = hoiCua(s).filter(x => !daTra(s, x)).length; return `<div class="te${s === cur ? ' on' : ''}"><button type="button" data-mo="${s.id}"><b>${esc(t.ten)}</b><small>${dung(s) ? 'Chưa hỗ trợ trường hợp này' : q ? `Còn ${con} câu` : 'Đủ thông tin, tải được PDF'}</small></button><button type="button" class="tx" data-xoa="${s.id}" aria-label="Xoá cuộc chat ${esc(t.ten)}">Xoá</button></div>`; }).join('') || '<p class="small">Chưa có thủ tục nào.</p>'}
+    ${Object.keys(P).length ? '<button type="button" class="linkb tq" data-quen="1">Xoá thông tin cá nhân đã nhớ</button>' : ''}`;
+}
+function veHet(){
+  $('#ds').innerHTML = vDs(); $('#ds').classList.toggle('mo', moDs);
+  $('#dsn').textContent = `Đã hỏi (${C.length})`; $('#dsn').setAttribute('aria-expanded', moDs);
+  $('#chat').innerHTML = cur ? vChat(cur) : vChao();
+  const q = cur && hienTai(cur), o = $('#o');
+  o.placeholder = !q ? 'Nhắn tin…' : q.kieu === 'bang' ? 'Điền vào các ô ở trên' : q.vd ? `Ví dụ: ${q.vd}` : 'Nhắn tin…';
+  o.inputMode = q && (q.kieu === 'dt') ? 'tel' : 'text';
+}
+function xuong(){ requestAnimationFrame(() => { const c = cur && (hienTai(cur) ? $('#cau') : tam.length ? null : $('.tkq')); if (c && !hienTai(cur)) c.previousElementSibling.scrollIntoView({block:'start'}); else scrollTo(0, document.documentElement.scrollHeight); if (matchMedia('(pointer:fine)').matches) $('#o').focus({preventScroll:true}); }); }
+
+/* ---------- Vẽ chữ đen lên tờ khai ----------
+   Ô (đơn vị theo pg.k): {x, y, w, t} chữ, y là đường kẻ dưới; {o:[x, y, rx, ry]} khoanh tròn; {v:[x, y]} dấu tích. */
+const FJ = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",Meiryo,sans-serif';
+/* trang tiếng Việt: Hiragino đặt sai dấu nên dùng Be Vietnam Pro trước */
+const FV = '"Be Vietnam Pro",' + FJ;
+function goi(ctx, text, maxW){ const out = []; String(text).split('\n').forEach(l => { let c = ''; for (const ch of l){ if (ctx.measureText(c + ch).width > maxW && c){ const i = /[\u3000-\u9fff ]/.test(ch) ? -1 : c.lastIndexOf(' '); if (i > 0){ out.push(c.slice(0, i)); c = c.slice(i + 1); } else { out.push(c); c = ''; } } c += ch; } out.push(c); }); return out; }
+function veO(ctx, cells, k){
+  ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; ctx.textBaseline = 'alphabetic';
+  cells.forEach(c => {
+    if (c.o){ ctx.lineWidth = 1.1 * ctx.z; ctx.beginPath(); ctx.ellipse(c.o[0] * k, c.o[1] * k, (c.o[2] || 14) * k, (c.o[3] || 12) * k, 0, 0, Math.PI * 2); ctx.stroke(); return; }
+    if (c.v){ const [x, y] = c.v, r = (c.r || 7) * k; ctx.lineWidth = 1.5 * ctx.z; ctx.beginPath(); ctx.moveTo(x * k - r, y * k); ctx.lineTo(x * k - r * .2, y * k + r * .8); ctx.lineTo(x * k + r, y * k - r); ctx.stroke(); return; }
+    const t = String(c.t == null ? '' : c.t).trim(); if (!t) return;
+    let fs = (c.s || 10) * ctx.z; const w = c.w * k; ctx.font = `500 ${fs}px ${FJ}`;
+    const min = 5.5 * ctx.z; while (ctx.measureText(t).width > w && fs > min){ fs -= .2 * ctx.z; ctx.font = `500 ${fs}px ${FJ}`; }
+    const ls = ctx.measureText(t).width > w ? goi(ctx, t, w).slice(0, 2) : [t];
+    ls.forEach((l, i) => { const lw = ctx.measureText(l).width; ctx.fillText(l, c.a === 'p' ? c.x * k + w - lw : c.a === 'g' ? c.x * k + (w - lw) / 2 : c.x * k, (c.y - (c.h || 4)) * k - (ls.length - 1 - i) * fs * 1.05); });
+  });
+}
+const A4 = [595.28, 841.89];
+const nen = z => { const c = document.createElement('canvas'); c.width = Math.round(A4[0] * z); c.height = Math.round(A4[1] * z); const x = c.getContext('2d'); x.z = z; return [c, x]; };
+/* Trang tự vẽ (danh sách giấy, sơ yếu lý lịch): ve(ctx, z, helper) vẽ trên nền trắng */
+const giup = (x, z, FONT = FJ) => ({FONT, goi:(t, w) => goi(x, t, w * z), chu(t, X, Y, s = 10, b = 400){ x.fillStyle = '#000'; x.font = `${b} ${s * z}px ${FONT}`; x.fillText(t, X * z, Y * z); }, rong(t, s = 10, b = 400){ x.font = `${b} ${s * z}px ${FONT}`; return x.measureText(t).width / z; }, ke(a, b, c, d, w = .7){ x.strokeStyle = '#000'; x.lineWidth = w * z; x.beginPath(); x.moveTo(a * z, b * z); x.lineTo(c * z, d * z); x.stroke(); }, hop(a, b, w, h, l = .7){ x.strokeStyle = '#000'; x.lineWidth = l * z; x.strokeRect(a * z, b * z, w * z, h * z); }});
+const kho = {};
+async function nap(u){ if (!kho[u]){ const r = await fetch(u); if (!r.ok) throw new Error('Không tải được mẫu ' + u); kho[u] = await r.arrayBuffer(); } return kho[u]; }
+async function taoPdf(ds){
+  const L = window.PDFLib, out = await L.PDFDocument.create(), mo = {};
+  for (const d of ds) for (const pg of d.trang){
+    let page;
+    if (pg.file){ mo[pg.file] = mo[pg.file] || await L.PDFDocument.load(await nap(pg.file)); const [cp] = await out.copyPages(mo[pg.file], [pg.so - 1]); page = out.addPage(cp); }
+    else page = out.addPage(A4);
+    if (!pg.o && !pg.ve) continue;
+    const z = 3.5, [c, x] = nen(z);
+    if (pg.ve){ x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); pg.ve(x, z, giup(x, z)); } else veO(x, pg.o, pg.k * z);
+    page.drawImage(await out.embedPng(c.toDataURL('image/png')), {x:0, y:0, width:page.getWidth(), height:page.getHeight()});
+  }
+  out.setTitle('Giay to thu tuc'); return out.save();
+}
+/* Trang đầu của file tổng: danh sách giấy */
+function trangDs(s){
+  const t = tt(s), G = t.canco(s.a), rows = []; G.forEach((g, i) => { rows.push([g.ten]); g.ds.forEach((x, j) => rows.push([x.t + (x.j ? '　' + x.j : ''), (x.d || '').replace(/<[^>]+>/g, ''), s.ok[i + '.' + j]])); });
+  const [, m] = nen(1), pages = [[]]; let y = 118;
+  rows.forEach(r => { if (r.length === 1){ if (y > 740){ pages.push([]); y = 60; } y += 12; pages.at(-1).push({g:r[0], y}); y += 20; return; }
+    m.font = `600 10.5px ${FV}`; const a = goi(m, r[0], 440); m.font = `400 9px ${FV}`; const b = r[1] ? goi(m, r[1], 440) : [], cao = a.length * 15 + b.length * 13 + 9;
+    if (y + cao > 790){ pages.push([]); y = 60; } pages.at(-1).push({a, b, y, ok:r[2]}); y += cao; });
+  return {id:'ds', trang:pages.map((p, n) => ({ve(x, z){ const g = giup(x, z, FV);
+    if (!n){ g.chu(t.ten, 57, 66, 17, 700); g.chu(t.jp, 57, 86, 11); g.chu(`Danh sách giấy cần chuẩn bị. Kiểm tra theo trang chính thức ngày ${ngayVN(t.kiemtra)}. Trang này không phải nộp.`, 57, 104, 9); }
+    p.forEach(r => { if (r.g){ g.chu(r.g, 57, r.y, 11.5, 700); g.ke(57, r.y + 5, 538, r.y + 5); return; } g.hop(59, r.y - 9, 10, 10); if (r.ok){ g.ke(61, r.y - 4, 63.5, r.y - 1, 1.3); g.ke(63.5, r.y - 1, 68, r.y - 8, 1.3); } r.a.forEach((l, i) => g.chu(l, 78, r.y + i * 15, 10.5, 600)); r.b.forEach((l, i) => g.chu(l, 78, r.y + r.a.length * 15 + i * 13 - 1, 9)); });
+  }}))};
+}
+async function lamPdf(which){ const s = cur, ds = taiLieu(s); await Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 12px "Be Vietnam Pro"`, 'aế'))); return new Blob([await taoPdf(which === 'all' ? [trangDs(s), ...ds] : [ds[+which]])], {type:'application/pdf'}); }
+function xem(i){
+  const d = taiLieu(cur)[i], m = document.createElement('div'); m.className = 'txem'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', d.ten);
+  m.innerHTML = `<div class="txh"><b>${esc(d.ten)}</b><button type="button" class="btn sm" data-tai="${i}">Tải PDF</button><button type="button" class="btn sm pri" data-dong="1">Đóng</button></div><div class="txp">${d.trang.map(p => p.ve || p.anh ? `<div class="tp">${p.anh ? `<img src="${p.anh}" alt="">` : ''}<canvas></canvas></div>` : '<p class="tn">Trang này là mẫu trống, có trong file PDF.</p>').join('')}</div>`;
+  document.body.appendChild(m); document.body.style.overflow = 'hidden'; const cs = m.querySelectorAll('canvas'); let n = 0;
+  d.trang.filter(p => p.ve || p.anh).forEach(p => { const c = cs[n++], z = 2.2, [k, x] = nen(z); if (p.ve) p.ve(x, z, giup(x, z)); else veO(x, p.o || [], p.k * z); c.width = k.width; c.height = k.height; c.getContext('2d').drawImage(k, 0, 0); });
+  m.querySelector('[data-dong]').focus();
+}
+const dongXem = () => { const m = $('.txem'); if (m){ m.remove(); document.body.style.overflow = ''; } };
+async function tai(b){
+  const old = b.textContent, w = b.dataset.tai; b.disabled = true; b.textContent = 'Đang tạo…';
+  try { const u = URL.createObjectURL(await lamPdf(w)), a = document.createElement('a'); a.href = u; a.download = w === 'all' ? `${cur.tt}-tat-ca-giay.pdf` : `${taiLieu(cur)[+w].id}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); b.textContent = 'Đã tải'; }
+  catch(e){ console.error(e); b.textContent = 'Lỗi, thử lại'; }
+  setTimeout(() => { b.disabled = false; b.textContent = old; }, 2200);
+}
+
+/* ---------- Thao tác ---------- */
+const docBang = () => { const e = $('[data-bang]'); if (!e) return []; const r = []; e.querySelectorAll('[data-c]').forEach(i => { (r[+i.dataset.r] = r[+i.dataset.r] || {})[i.dataset.c] = i.value.trim(); }); return r; };
+const giuBang = r => { const q = hienTai(cur); (cur.nhap = cur.nhap || {})[q.id] = r; luu(); };
+document.addEventListener('input', e => { if (e.target.closest('[data-bang]')) giuBang(docBang()); });
+document.addEventListener('change', e => { const k = e.target.closest('[data-ok]'); if (k){ if (k.checked) cur.ok[k.dataset.ok] = 1; else delete cur.ok[k.dataset.ok]; luu(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') dongXem(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, q = cur && hienTai(cur);
+  if (d.dong) return dongXem();
+  if (d.tai != null) return tai(b);
+  if (d.xem != null) return xem(+d.xem);
+  if (d.moi){ cur = null; chao = []; tam = []; nhapLoi = ''; moDs = false; veHet(); return scrollTo(0, 0); }
+  if (d.mo){ cur = C.find(s => s.id === d.mo); tam = []; nhapLoi = ''; moDs = false; veHet(); return xuong(); }
+  if (d.xoa){ const s = C.find(x => x.id === d.xoa); if (s && confirm(`Xoá cuộc chat "${tt(s).ten}"? Câu trả lời trong cuộc chat này sẽ mất.`)){ C = C.filter(x => x !== s); if (cur === s) cur = null; luu(); veHet(); } return; }
+  if (d.quen){ if (confirm('Xoá họ tên, ngày sinh, hộ chiếu… mà web nhớ để dùng lại? Các cuộc chat vẫn còn.')){ P = {}; luu(); veHet(); } return; }
+  if (b.id === 'dsn'){ moDs = !moDs; return veHet(); }
+  if (d.tt){ chao = []; return batDau(d.tt, {}); }
+  if (d.ng != null && d.ng !== ''){ const x = NGOAI[+d.ng]; (cur ? tam : chao).push(['u', x.ten], ['ngoai', x]); veHet(); return xuong(); }
+  if (d.prompt){ const t = prompt(d.prompt); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Đã chép'; }).catch(() => { b.insertAdjacentHTML('afterend', `<textarea class="tpr" rows="8" readonly>${esc(t)}</textarea>`); }); return; }
+  if (!cur) return;
+  if (d.ch != null){ const v = q.chon ? q.chon[+d.ch][0] : giaTri(q.goiy, cur)[+d.ch]; if (q.chon) return tra(q, v); const r = DOC[q.kieu || 'chu'](v); return tra(q, r.v || v); }
+  if (d.boqua) return tra(q, '');
+  if (d.sua){ delete cur.a[d.sua]; delete cur.tu[d.sua]; const x = tt(cur).hoi.find(y => y.id === d.sua); if (x && x.xoa) x.xoa.forEach(k => { delete cur.a[k]; }); cur.suaMo = false; tam = []; nhapLoi = ''; luu(); veHet(); return xuong(); }
+  if (d.ttSua){ cur.suaMo = !cur.suaMo; luu(); return veHet(); }
+  if (d.hd != null){ const x = tt(cur).hoidap[+d.hd]; tam.push(['u', x[0]], ['b', giaTri(x[2], cur)]); veHet(); return xuong(); }
+  if (d.kh){ chuyenKh(); return; }
+  if (d.bt){ giuBang([...docBang(), {}]); return veHet(); }
+  if (d.bx != null){ const r = docBang(); r.splice(+d.bx, 1); giuBang(r); return veHet(); }
+  if (d.bd){ const r = docBang().filter(x => Object.values(x).some(Boolean)); for (const x of r) for (const c of q.cot){ if (c.can && !x[c.id]){ nhapLoi = `Còn thiếu: ${c.ten}.`; return veHet(); } if (c.doc && x[c.id]){ const k = c.doc(x[c.id]); if (k.loi){ nhapLoi = `${c.ten}: ${k.loi}`; return veHet(); } x[c.id] = k.v; } } giuBang(r.length ? r : [{}]); return tra(q, r.length ? r : ''); }
+});
+$('#f').addEventListener('submit', e => { e.preventDefault(); const o = $('#o'), t = o.value; o.value = ''; gui(t); if (nhapLoi) o.value = t; });
+/* Chuyển danh sách giấy sang Kế hoạch: chỉ gửi tên thủ tục và tên giấy, không có thông tin cá nhân. Trang Kế hoạch nhận khi mở. */
+function chuyenKh(){
+  if (cur.kh && !confirm('Bạn đã chuyển rồi. Chuyển thêm một bản nữa?')) return;
+  const s = cur, t = tt(s), l = LS.get('tt-ke-hoach', []);
+  l.push({t:t.ten, han:t.han ? t.han(s.a) : '', items:t.canco(s.a).map((g, i) => ({t:g.ten, c:g.ds.map((x, j) => ({t:x.t + (x.j ? ' ' + x.j : ''), ok:!!s.ok[i + '.' + j]}))}))});
+  LS.set('tt-ke-hoach', l); s.kh = 1; luu(); tam.push(['b', 'Đã chuyển danh sách giấy. Bạn mở <a href="./#plan">Kế hoạch</a> để theo dõi giấy còn thiếu.']); veHet(); xuong();
+}
+
+window.TT = {DOC, nm, ngayVN, hom, luiThang, esc,
+  them(x){ TTS.push(x); x.hoi.forEach(q => { TEN[q.id] = TEN[q.id] || q.nhan.toLowerCase(); }); },
+  ngoai(x){ NGOAI.push(x); },
+  mo(){ const h = new URLSearchParams(location.hash.slice(1)).get('tt'); C = C.filter(s => tt(s)); if (h && TTS.some(x => x.id === h)){ history.replaceState(null, '', location.pathname); batDau(h, {}); } else veHet(); }};
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(() => {});
+})();

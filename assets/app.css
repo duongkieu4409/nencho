@@ -531,6 +531,6 @@ body[data-t="2"] .tbox{background:rgba(15,23,42,.85)}
 @media print{.gearb,.tmodal{display:none!important}}
 .bt a{white-space:nowrap}
 @media (max-width:600px){.gearb{font-size:0!important;padding:0 10px!important;min-width:40px}.gearb::before{content:"⚙";font-size:18px}.bt a{font-size:14px;padding:9px 6px}}
-@media (max-width:480px){.bt{gap:4px;overflow-x:auto;scrollbar-width:none}.bt::-webkit-scrollbar{display:none}.bt a{padding:8px 11px;font-size:13px;flex:0 0 auto}}
+@media (max-width:480px){.bt{gap:6px;flex-wrap:wrap}.bt a{padding:8px 11px;font-size:13px;flex:0 0 auto}}
 /* tên web dài: trên điện thoại ẩn nhãn ngôn ngữ, tên được phép xuống dòng */
 @media (max-width:480px){.top>a.brand{min-width:0;flex:0 1 auto;white-space:normal;line-height:1.25}.top>a.brand~.top-r{flex:none}.top>a.brand~.top-r .yr{display:none}}
