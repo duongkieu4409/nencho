@@ -5,20 +5,12 @@
    https://www.moj.go.jp/isa/11_00107.html (lệ phí nộp online) */
 (() => {
 'use strict';
-const {nm, ngayVN, luiThang, hom, them} = window.TT, ISA = 'https://www.moj.go.jp/isa/', D = 'forms/isa/', KT = '2026-12-31';
-const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t} ↗</a>`;
+const {ngayVN, luiThang, hom, them} = window.TT, {ISA, link, thangNam, nhacNhat, CK, lay, ngay3, ho, que} = window.TT.C, D = 'forms/isa/', KT = '2026-12-31';
 
 /* ---------- Bảng tra ---------- */
-const TINH = {'ha noi':'ハノイ市','ho chi minh':'ホーチミン市','sai gon':'ホーチミン市','hai phong':'ハイフォン市','da nang':'ダナン市','can tho':'カントー市','hue':'フエ市','thua thien hue':'フエ市','ha tinh':'ハティン省','nghe an':'ゲアン省','thanh hoa':'タインホア省','quang binh':'クアンビン省','quang tri':'クアンチ省','quang nam':'クアンナム省','quang ngai':'クアンガイ省','binh dinh':'ビンディン省','phu yen':'フーイエン省','khanh hoa':'カインホア省','ninh thuan':'ニントゥアン省','binh thuan':'ビントゥアン省','gia lai':'ザライ省','kon tum':'コントゥム省','dak lak':'ダクラク省','dac lac':'ダクラク省','dak nong':'ダクノン省','lam dong':'ラムドン省','dong nai':'ドンナイ省','binh duong':'ビンズオン省','binh phuoc':'ビンフオック省','tay ninh':'タイニン省','ba ria vung tau':'バリア・ブンタウ省','vung tau':'バリア・ブンタウ省','long an':'ロンアン省','tien giang':'ティエンザン省','ben tre':'ベンチェ省','tra vinh':'チャーヴィン省','vinh long':'ヴィンロン省','dong thap':'ドンタップ省','an giang':'アンザン省','kien giang':'キエンザン省','hau giang':'ハウザン省','soc trang':'ソクチャン省','bac lieu':'バクリエウ省','ca mau':'カマウ省','nam dinh':'ナムディン省','thai binh':'タイビン省','ninh binh':'ニンビン省','ha nam':'ハナム省','hung yen':'フンイエン省','hai duong':'ハイズオン省','quang ninh':'クアンニン省','bac ninh':'バクニン省','bac giang':'バクザン省','vinh phuc':'ヴィンフック省','phu tho':'フート省','thai nguyen':'タイグエン省','hoa binh':'ホアビン省','son la':'ソンラ省','dien bien':'ディエンビエン省','lai chau':'ライチャウ省','lao cai':'ラオカイ省','yen bai':'イエンバイ省','ha giang':'ハザン省','tuyen quang':'トゥエンクアン省','cao bang':'カオバン省','bac kan':'バクカン省','lang son':'ランソン省'};
-const tinh = t => TINH[nm(t).replace(/^(tinh|thanh pho|tp\.?)\s*/, '').replace(/[-,.]/g, ' ').replace(/\s+/g, ' ').trim()];
-const coNhat = t => /[\u3040-\u30ff\u4e00-\u9fff]/.test(t);
-const thangNam = t => { const s = String(t).normalize('NFKC'), m = s.match(/(\d{4})\D+(\d{1,2})/) || (s.match(/(\d{1,2})\D+(\d{4})/) || []).slice().reverse(), y = +(m[0] && m[0].length > 4 ? m[1] : m[0]), th = +(m[0] && m[0].length > 4 ? m[2] : m[1]); return y > 1950 && y < 2100 && th >= 1 && th <= 12 ? {v:`${y}/${String(th).padStart(2, '0')}`} : {loi:'ghi tháng/năm, ví dụ 07/2020.'}; };
-const nhacNhat = v => coNhat(v) || /^[\x20-\x7e]+$/.test(v) ? '' : 'Phần này ghi thẳng lên đơn, nên dùng tiếng Nhật hoặc tiếng Anh. Bạn bấm Sửa để ghi lại nếu biết.';
 const HOC = [['大学院（博士）', 'Tiến sĩ', /tien si/, [178, 350]], ['大学院（修士）', 'Thạc sĩ', /thac si/, [367, 350]], ['大学', 'Đại học', /dai hoc/, [556, 350]], ['短期大学', 'Cao đẳng', /cao dang/, [691, 350]], ['専門学校', 'Trường nghề (専門学校)', /nghe|senmon|trung cap/, [853, 350]], ['高等学校', 'Trung học phổ thông', /pho thong|cap 3|thpt/, [178, 395]], ['中学校', 'Trung học cơ sở', /co so|cap 2|thcs/, [367, 395]]];
 const NG1 = [['法学', 'Luật', /luat/, [152, 522]], ['経済学', 'Kinh tế', /kinh te|ke toan|tai chinh/, [286, 522]], ['政治学', 'Chính trị', /chinh tri/, [449, 522]], ['商学', 'Thương mại', /thuong mai|marketing/, [583, 522]], ['経営学', 'Quản trị kinh doanh', /quan tri/, [718, 522]], ['文学', 'Văn học', /van hoc/, [910, 522]], ['語学', 'Ngôn ngữ', /ngon ngu|tieng/, [152, 564]], ['社会学', 'Xã hội học', /xa hoi/, [286, 564]], ['歴史学', 'Lịch sử', /lich su/, [449, 564]], ['心理学', 'Tâm lý', /tam ly/, [583, 564]], ['教育学', 'Sư phạm, giáo dục', /su pham|giao duc/, [718, 564]], ['芸術学', 'Nghệ thuật, thiết kế', /nghe thuat|thiet ke/, [853, 564]], ['理学', 'Khoa học tự nhiên', /tu nhien|toan|vat ly/, [583, 607]], ['化学', 'Hoá học', /hoa hoc/, [718, 607]], ['工学', 'Kỹ thuật, xây dựng, CNTT', /ky thuat|xay dung|co khi|dien|cong nghe|cntt|\bit\b|phan mem/, [853, 607]], ['農学', 'Nông nghiệp', /nong/, [152, 650]], ['水産学', 'Thuỷ sản', /thuy san/, [286, 650]], ['薬学', 'Dược', /duoc/, [449, 650]], ['医学', 'Y khoa', /\by\b|y khoa|dieu duong/, [583, 650]], ['介護福祉', 'Điều dưỡng, phúc lợi', /dieu duong|kaigo|phuc loi/, [609, 691]], ['その他', 'Ngành khác', /khac/, [743, 691]]];
 const NG2 = [['工業', 'Kỹ thuật, CNTT', /ky thuat|cong nghe|\bit\b/, [152, 755]], ['農業', 'Nông nghiệp', /nong/, [286, 755]], ['医療・衛生', 'Y tế', /y te/, [449, 755]], ['教育・社会福祉', 'Giáo dục, phúc lợi', /giao duc/, [664, 755]], ['法律', 'Luật', /luat/, [910, 755]], ['商業実務', 'Kinh doanh, văn phòng', /kinh doanh|van phong|thuong mai/, [152, 798]], ['服飾・家政', 'May mặc, gia chánh', /may/, [340, 798]], ['文化・教養', 'Văn hoá, ngôn ngữ', /van hoa|ngon ngu|tieng/, [556, 798]], ['介護福祉', 'Điều dưỡng', /dieu duong|kaigo/, [691, 798]], ['その他', 'Ngành khác', /khac/, [853, 797]]];
-const HAN = [['5年', '5 năm', /\b5\b/], ['3年', '3 năm', /\b3 nam|^3$/], ['1年', '1 năm', /\b1\b/], ['3月', '3 tháng', /\b3 thang/]];
-const CK = [['co', 'Có', /^co|dung|roi/], ['khong', 'Không', /khong|chua/]];
 /* học trường đào tạo 介護福祉士 ở Nhật thì đơn ghi trường đó, không thì ghi bằng cao nhất */
 const bac = a => a.yosei === 'co' ? a.hocy : a.hoc, SEN = a => bac(a) === '専門学校', DH = a => ['大学院（博士）', '大学院（修士）', '大学', '短期大学'].includes(bac(a));
 const nganh = a => (SEN(a) ? NG2 : NG1).find(x => x[0] === (a.yosei === 'co' ? '介護福祉' : a.nganh));
@@ -31,38 +23,15 @@ const dau = [
   {id:'haken', khi:a => a.doiviec === 'co', nhan:'Phái cử', boqua:false, hoi:'Bạn ký hợp đồng với công ty phái cử (派遣) rồi được đưa đến cơ sở khác làm phải không?', chon:[['khong', 'Không, ký thẳng với nơi làm', /khong|thang|truc tiep/], ['co', 'Có, qua phái cử', /^co|haken|phai cu/]]},
   {id:'thue', nhan:'Thuế cư trú', boqua:false, hoi:'Năm gần nhất bạn có phải đóng thuế cư trú (住民税) không?', giup:'Xem dòng 住民税 trên bảng lương. Có bị trừ tiền là có đóng.', chon:[['co', 'Có đóng', /^co|dong/], ['mien', 'Được miễn', /mien|khong phai|khong dong/], ['x', 'Không biết', /khong biet|chua ro/]]},
 ];
-const nguoi = [
-  {id:'ten', chung:true, boqua:false, nhan:'Họ tên', kieu:'ten', hoi:'Họ tên của bạn như trên hộ chiếu?', vd:'Nguyễn Văn A', nhac:v => `Tôi sẽ ghi <b>${v}</b> vào mọi giấy có ô họ tên.`},
-  {id:'sinh', chung:true, nhan:'Ngày sinh', kieu:'ngay', hoi:'Ngày sinh của bạn?', vd:'12/5/1998', xem:v => v >= hom() ? 'Ngày sinh phải trước hôm nay. Bạn xem lại nhé.' : ''},
-  {id:'gt', chung:true, nhan:'Giới tính', hoi:'Giới tính ghi trên hộ chiếu?', chon:[['男', 'Nam', /^nam|trai/], ['女', 'Nữ', /^nu|gai/]]},
-  {id:'qt', chung:true, nhan:'Quốc tịch', hoi:'Quốc tịch của bạn?', chon:[['ベトナム', 'Việt Nam', /viet/], ['中国', 'Trung Quốc', /trung quoc/], ['フィリピン', 'Philippines', /phil/], ['インドネシア', 'Indonesia', /indo/], ['ネパール', 'Nepal', /nepal/], ['ミャンマー', 'Myanmar', /myanmar/]], khac:true, nhac:nhacNhat},
-  {id:'kethon', chung:true, nhan:'Hôn nhân', hoi:'Bạn đã kết hôn chưa?', chon:[['無', 'Chưa', /chua|doc than|khong/], ['有', 'Đã kết hôn', /roi|da |co/]]},
+const nguoi = [...lay('ten', 'sinh', 'gt', 'qt', 'kethon'),
   {id:'nghe', chung:true, nhan:'Nghề nghiệp', hoi:'Nghề nghiệp ghi trên đơn?', giup:'Mẫu ghi thử của Cục Xuất nhập cảnh cho visa này ghi 介護福祉士.', chon:[['介護福祉士', '介護福祉士 (điều dưỡng có chứng chỉ)', /dieu duong|kaigo/]], khac:true, nhac:nhacNhat},
-  {id:'que', chung:true, nhan:'Nơi ở tại Việt Nam', hoi:'Quê bạn ở tỉnh, thành nào?', vd:'Hà Tĩnh', nhac:v => tinh(v) ? `Trên đơn tôi ghi bằng chữ Nhật: <b>${tinh(v)}</b>.` : ''},
-  {id:'dc', chung:true, nhan:'Địa chỉ ở Nhật', hoi:'Địa chỉ ở Nhật, như trên thẻ cư trú?', giup:'Chép đúng chữ Nhật trên thẻ, gồm cả số phòng.', vd:'東京都新宿区四谷1-6-1 101号', nhac:v => coNhat(v) ? '' : 'Địa chỉ này chưa có chữ Nhật. Đơn nộp ở Nhật nên ghi giống thẻ cư trú, bạn bấm Sửa để ghi lại nhé.'},
-  {id:'dt', chung:true, nhan:'Điện thoại', kieu:'dt', hoi:'Số điện thoại di động ở Nhật?', vd:'090-1234-5678'},
-  {id:'hc', chung:true, nhan:'Số hộ chiếu', kieu:'hochieu', hoi:'Số hộ chiếu?', vd:'C1234567'},
-  {id:'hchan', chung:true, nhan:'Hạn hộ chiếu', kieu:'ngay', hoi:'Hộ chiếu hết hạn ngày nào?', vd:'30/8/2032', nhac:v => v < hom() ? 'Hộ chiếu đã hết hạn. Bạn nên làm hộ chiếu mới ở Đại sứ quán hoặc Tổng lãnh sự quán Việt Nam trước ngày nộp.' : ''},
-  {id:'the', chung:true, nhan:'Số thẻ cư trú', kieu:'the', hoi:'Số thẻ cư trú (在留カード)?', giup:'12 ký tự ở góc trên bên phải mặt trước thẻ.', vd:'AB12345678CD'},
-  {id:'thoihan', boqua:false, nhan:'Thời hạn visa hiện tại', hoi:'Thẻ cư trú hiện tại cấp cho mấy năm?', giup:'Dòng 在留期間. Thẻ mới có thể không in dòng này, khi đó xem bằng ứng dụng đọc thẻ của Cục. Không xem được thì chọn Không biết, đơn sẽ ghi 不明 như Cục hướng dẫn.', chon:HAN.concat([['不明', 'Không biết', /khong|chua ro/]])},
-];
-const viec = [
-  {id:'cty', chung:true, nhan:'Tên công ty', hoi:'Tên công ty hoặc cơ sở bạn đang làm (chữ Nhật, như trong hợp đồng)?', vd:'社会福祉法人さくら会', nhac:nhacNhat},
-  {id:'cn', chung:true, nhe:true, nhan:'Chi nhánh', hoi:'Chi nhánh hoặc văn phòng nơi bạn làm? Không có thì bấm Bỏ qua.', vd:'さくら苑'},
-  {id:'ctydc', chung:true, nhan:'Địa chỉ nơi làm việc', hoi:'Địa chỉ nơi bạn làm việc chính?', vd:'東京都新宿区西新宿1-1-1'},
-  {id:'ctydt', chung:true, nhan:'Điện thoại công ty', kieu:'dt', hoi:'Số điện thoại nơi làm việc?', vd:'03-1234-5678'},
+  ...lay('que', 'dc', 'dt', 'hc', 'hchan', 'the', 'thoihan')];
+const viec = [...lay('cty', 'cn', 'ctydc', 'ctydt'),
   {id:'xin', nhan:'Thời hạn muốn xin', hoi:'Bạn muốn xin visa mấy năm?', giup:'Cục xét duyệt có thể cấp khác với mong muốn.', chon:[['5年', '5 năm', /5/], ['3年', '3 năm', /3 nam|^3$/], ['1年', '1 năm', /1 nam|^1$/]]},
   {id:'lydo', nhac:nhacNhat, nhan:'Lý do', hoi:'Lý do gia hạn (ghi tiếng Nhật trên đơn)?',
     giup:'Câu gợi ý nghĩa là: để tiếp tục làm điều dưỡng ở nơi này.',
     goiy:a => a.doiviec === 'co' ? [`転職先の${a.cty || '施設'}で介護福祉士として引き続き勤務するため`] : [`${a.cty || '現在の勤務先'}で介護福祉士として引き続き勤務するため`]},
-  {id:'phat', nhan:'Từng bị xử phạt', hoi:'Bạn từng bị kết án hoặc phạt tiền hình sự chưa, ở Nhật hay nước khác?', giup:'Tính cả vi phạm giao thông bị xử phạt. Phải khai đúng sự thật.', chon:[['無', 'Chưa từng', /chua|khong/], ['有', 'Có', /^co|roi/]], boqua:false, xoa:['phatgi']},
-  {id:'phatgi', khi:a => a.phat === '有', nhan:'Nội dung xử phạt', hoi:'Bạn ghi ngày tháng và nội dung bị phạt, tốt nhất bằng tiếng Nhật.', vd:'2024年3月 スピード違反 罰金', nhac:() => 'Trường hợp này bạn nên hỏi 行政書士 hoặc Trung tâm thông tin 0570-013904 trước ngày nộp.'},
-  {id:'cogd', nhan:'Người thân ở Nhật', hoi:'Bạn có người thân ở Nhật, hoặc đang ở chung nhà với ai không?', giup:'Người thân gồm bố mẹ, vợ chồng, con, anh chị em, ông bà, cô dì chú bác. Người ở chung tính cả bạn cùng phòng.', chon:CK, xoa:['gd']},
-  {id:'gd', khi:a => a.cogd === 'co', nhan:'Danh sách người thân', kieu:'bang', dong:'Người thứ', max:6, hoi:'Bạn điền từng người:', cot:[
-    {id:'qh', ten:'Quan hệ với bạn', can:true, chon:[['夫', 'Chồng'], ['妻', 'Vợ'], ['子', 'Con'], ['父', 'Bố'], ['母', 'Mẹ'], ['兄', 'Anh trai'], ['姉', 'Chị gái'], ['弟', 'Em trai'], ['妹', 'Em gái'], ['祖父', 'Ông'], ['祖母', 'Bà'], ['叔父', 'Chú, bác, cậu'], ['叔母', 'Cô, dì'], ['同居人', 'Người ở chung']]},
-    {id:'ten', ten:'Họ tên', can:true, vd:'Trần Thị B', doc:t => coNhat(t) ? {v:t} : window.TT.DOC.latin(t)}, {id:'sinh', ten:'Ngày sinh', vd:'3/4/1999', doc:window.TT.DOC.ngay}, {id:'qt', ten:'Quốc tịch', vd:'ベトナム', doc:t => ({v:/viet/.test(nm(t)) ? 'ベトナム' : /nhat/.test(nm(t)) ? '日本' : t})},
-    {id:'chung', ten:'Ở chung nhà?', can:true, chon:[['有', 'Có'], ['無', 'Không']]}, {id:'lam', ten:'Nơi làm hoặc trường học', vd:'株式会社みどり'}, {id:'the', ten:'Số thẻ cư trú', vd:'AB12345678CD', doc:window.TT.DOC.the}]},
-];
+  ...lay('phat', 'phatgi', 'cogd', 'gd')];
 let NGH = NG1;
 const hocvan = [
   {id:'yosei', chung:true, nhan:'Trường đào tạo điều dưỡng', boqua:false, hoi:'Bạn có tốt nghiệp trường đào tạo 介護福祉士 ở Nhật (介護福祉士養成施設) không?', giup:'Đơn yêu cầu người làm điều dưỡng ghi trường này.', chon:CK, nhac:v => v === 'khong' ? 'Trên đơn tôi sẽ ghi bằng cấp cao nhất của bạn.' : ''},
@@ -77,10 +46,6 @@ const hocvan = [
 ];
 
 /* ---------- Tờ khai ---------- */
-const cat = (v, a) => v ? v.split('-').map(Number) : ['', '', ''];
-const ngay3 = (v, y, X) => { const d = cat(v); return X.map(([x, w], i) => ({x, w, y, t:d[i], a:'g'})); };
-const ho = a => { const p = (a.ten || '').split(' '); return [p[0] || '', p.slice(1).join(' ')]; };
-const que = a => a.que ? tinh(a.que) || window.TT.DOC.latin(a.que).v : '';
 const gdinh = (a, X, y0, dy, cx) => (a.gd || []).slice(0, 6).flatMap((r, i) => { const y = y0 + dy * (i + 1) - 7, T = [r.qh, r.ten, r.sinh ? r.sinh.replace(/-/g, '/') : '', r.qt, null, r.lam, r.the];
   return T.map((t, j) => t == null ? {o:[cx[r.chung === '有' ? 0 : 1], y0 + dy * i + cx[2], cx[3], cx[3]]} : {x:X[j] + 3, w:X[j + 1] - X[j] - 6, y, t, s:8.5, a:'g'}); });
 const K1 = 1 / 2.0833, K2 = 1 / 1.6;
