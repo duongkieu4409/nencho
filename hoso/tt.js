@@ -52,13 +52,13 @@ const TEN = {};
 /* danh sách câu hỏi đang áp dụng cho cuộc chat này */
 function hoiCua(s){
   const t = tt(s); if (!t) return [];
-  let q = t.hoi.filter(x => !x.khi || x.khi(s.a));
+  let q = t.hoi.filter(x => !x.an && (!x.khi || x.khi(s.a)));
   if (s.co && s.co.length){ const i = q.findIndex(x => x.chung); if (i >= 0) q = [...q.slice(0, i), HOI_LAI, ...q.slice(i)]; }
   return q;
 }
 const nhan = (q, s) => giaTri(q.nhan, s);
 const daTra = (s, q) => q.id in s.a;
-const dung = s => { const t = tt(s); return t && t.dung ? t.dung(s.a) : null; };
+const dung = s => { const t = tt(s); return t && t.dung ? t.dung(dapAn(s)) : null; };
 const hienTai = s => dung(s) ? null : hoiCua(s).find(q => !daTra(s, q)) || null;
 const giaTri = (f, s) => typeof f === 'function' ? f(s.a, s) : f;
 function hien(q, v){
@@ -70,7 +70,7 @@ function hien(q, v){
   return String(v);
 }
 function batDau(id, a){
-  const t = TTS.find(x => x.id === id), co = t.hoi.filter(q => q.chung && P[q.id] != null && P[q.id] !== '' && (!q.khi || q.khi(P))).map(q => q.id);
+  const t = TTS.find(x => x.id === id), co = t.hoi.filter(q => q.chung && !q.an && P[q.id] != null && P[q.id] !== '' && (!q.khi || q.khi(P))).map(q => q.id);
   const s = {id:Date.now().toString(36), tt:id, a:Object.assign({}, a), co, tu:{}, ok:{}, luc:hom()};
   C.unshift(s); cur = s; tam = []; nhapLoi = ''; luu(); veHet(); xuong();
 }
@@ -120,7 +120,7 @@ function gui(txt){
 
 const chonNhieu = q => (cur.nhap && cur.nhap[q.id]) || [];
 /* ---------- Chọn thủ tục ---------- */
-const timTT = t => { const n = nm(t); return TTS.filter(x => nm(x.ten) === n || x.tu.test(n)); };
+const timTT = t => { const n = nm(t); return TTS.filter(x => !x.an).filter(x => nm(x.ten) === n || (x.ten !== x.goc.ten && n.length > 5 && nm(x.ten).includes(n)) || x.tu.test(n)); };
 function moDau(t){
   const k = timTT(t); chao.push(['u', t]);
   if (k.length === 1){ const x = k[0]; chao = []; return batDau(x.id, x.doan ? x.doan(nm(t)) : {}); }
@@ -140,9 +140,10 @@ function vDang(){
   return '<div class="tnhom">Đang làm</div>' + ds.map(x => `<a class="pdang ${x.loai}" href="them.html#m=${encodeURIComponent(x.id)}"><span class="pd"><b>${esc(x.ten)}</b><b class="ppt">${x.pt}%</b></span>${T.thanh(x)}${x.n === 1 ? '<small>Chưa gửi cho Claude</small>' : x.hoi ? '<small>Claude đang chờ bạn trả lời</small>' : ''}</a>`).join('');
 }
 function vChao(){
-  const nh = [...new Set(TTS.map(x => x.nhom))];
+  const ds = TTS.filter(x => !x.an), nh = [...new Set(ds.map(x => x.nhom))], an = TTS.filter(x => x.an);
   return bot('Chào bạn. Bạn muốn làm thủ tục gì? Bấm một gợi ý hoặc nhắn tin, ví dụ "đón mẹ vợ sang chăm cháu".')
-    + '<div class="tnhom">Dùng được ngay</div>' + nh.map(g => (nh.length > 1 ? `<div class="tnhom">${esc(g)}</div>` : '') + nut(TTS.filter(x => x.nhom === g), o => `data-tt="${o.id}"`)).join('')
+    + '<div class="tnhom">Dùng được ngay</div>' + nh.map(g => (nh.length > 1 ? `<div class="tnhom">${esc(g)}</div>` : '') + nut(ds.filter(x => x.nhom === g), o => `data-tt="${o.id}"`)).join('')
+    + `<div class="tc"><button type="button" class="mo" data-qly="1">Sửa thủ tục</button></div>` + (qly ? vQly(ds, an) : '')
     + vDang() + '<div class="tnhom">Chưa có thủ tục bạn cần?</div><div class="tc"><a class="mo" href="them.html">Thêm thủ tục mới</a></div>' + chuyen(chao);
 }
 function vBang(q){
@@ -168,18 +169,18 @@ function vChat(s){
     h += `<div class="tc">${goi.map((o, i) => `<button type="button" data-ch="${i}">${esc(o[1])}</button>`).join('')}${ht.boqua === false ? '' : '<button type="button" class="mo" data-boqua="1">Bỏ qua</button>'}</div>`; }
   return h + '</div>' + (nhapLoi ? `<div class="tm tl" role="alert">${esc(nhapLoi)}</div>` : '');
 }
-const taiLieu = s => tt(s).giay(s.a).filter(d => !d.khi || d.khi(s.a));
+const taiLieu = s => { const t = tt(s), a = dapAn(s), g = suaCua(t.id).g || {}; return t.giay(a).filter(d => (!d.khi || d.khi(a)) && !(g['f:' + d.id] || {}).x).map(d => ({...d, ten:(g['f:' + d.id] || {}).t || d.ten})); };
 function vKq(s){
-  const t = tt(s), G = t.canco(s.a), ds = taiLieu(s), bo = hoiCua(s).filter(q => s.a[q.id] === '' && q.id !== 'dunglai' && !q.nhe);
-  const it = (g, i, x, j) => { const k = i + '.' + j, d = x.f ? ds.findIndex(y => y.id === x.f) : -1;
+  const a = dapAn(s), t = tt(s), G = nhomGiay(s), ds = taiLieu(s), bo = hoiCua(s).filter(q => s.a[q.id] === '' && q.id !== 'dunglai' && !q.nhe);
+  const it = x => { const k = x.k, d = x.f ? ds.findIndex(y => y.id === x.f) : -1;
     return `<div class="ti"><input type="checkbox" id="ck${k}" data-ok="${k}"${s.ok[k] ? ' checked' : ''}><label for="ck${k}"><b>${esc(x.t)}</b>${x.j ? ` <span class="jp">${esc(x.j)}</span>` : ''}${x.d ? `<small>${x.d}</small>` : ''}</label><span class="tk">${d >= 0 ? `<button type="button" data-xem="${d}">Xem</button><button type="button" data-tai="${d}">Tải</button>` : ''}${x.l ? `<a href="${esc(x.l)}" target="_blank" rel="noopener">${esc(x.lt || 'Mẫu')} ↗</a>` : ''}</span></div>`; };
-  return bot(esc(t.xong ? t.xong(s.a) : 'Xong rồi. Đây là giấy cần chuẩn bị:'))
-    + `<div class="tkq">${bo.length ? `<div class="tnote">Còn ${bo.length} mục bạn bỏ qua nên trên giấy để trống: ${bo.map(q => `<button type="button" class="linkb" data-sua="${q.id}">${esc(nhan(q, s))}</button>`).join(', ')}.</div>` : ''}${(t.luuy ? t.luuy(s.a) : []).map(x => `<div class="tnote">${x}</div>`).join('')}
+  return bot(esc(t.xong ? t.xong(a) : 'Xong rồi. Đây là giấy cần chuẩn bị:'))
+    + `<div class="tkq">${bo.length ? `<div class="tnote">Còn ${bo.length} mục bạn bỏ qua nên trên giấy để trống: ${bo.map(q => `<button type="button" class="linkb" data-sua="${q.id}">${esc(nhan(q, s))}</button>`).join(', ')}.</div>` : ''}${(t.luuy ? t.luuy(a) : []).map(x => `<div class="tnote">${x}</div>`).join('')}
     <div class="tdl"><div><b>Tải toàn bộ giấy tờ</b><small>1 file PDF: danh sách giấy và các đơn đã điền</small></div><button type="button" data-tai="all">Tải PDF</button></div>
-    ${G.map((g, i) => `<section><h3 class="${g.web ? 'w' : ''}">${esc(g.ten)}</h3>${g.ds.map((x, j) => it(g, i, x, j)).join('')}</section>`).join('')}
-    <div class="tqd">${t.tom(s.a).map(([k, v]) => `<div><small>${esc(k)}</small>${v}</div>`).join('')}</div>
+    ${G.map(g => `<section><h3 class="${g.web ? 'w' : ''}">${esc(g.ten)}</h3>${g.ds.map(it).join('')}</section>`).join('')}
+    <div class="tqd">${t.tom(a).map(([k, v]) => `<div><small>${esc(k)}</small>${v}</div>`).join('')}</div>
     <p class="tn">Để trống cho bạn viết tay: chữ ký, ngày ký, chỗ dán ảnh. Đọc lại từng ô trước khi ký, vì bạn chịu trách nhiệm về nội dung đơn. Danh sách giấy theo <a href="${esc(t.nguon[0][1])}" target="_blank" rel="noopener">${esc(t.nguon[0][0])} ↗</a>, kiểm tra ngày ${ngayVN(t.kiemtra)}.</p>
-    <div class="tc"><button type="button" data-tt-sua="1">Sửa thông tin</button></div>
+    ${boGiay(s)}<div class="tc"><button type="button" data-tt-sua="1">Sửa thông tin</button><button type="button" data-st="${t.id}">Sửa danh sách giấy</button></div>
     ${s.suaMo ? `<div class="tsl">${hoiCua(s).filter(q => daTra(s, q) && q.id !== 'dunglai').map(q => `<div><span>${esc(nhan(q, s))}</span><b>${esc(hien(q, s.a[q.id]))}</b><button type="button" class="linkb" data-sua="${q.id}">Sửa</button></div>`).join('')}</div>` : ''}</div>`
     + `<div class="tc">${(t.hoidap || []).map((x, i) => `<button type="button" data-hd="${i}">${esc(x[0])}</button>`).join('')}</div>`;
 }
@@ -191,12 +192,91 @@ function vDs(){
 function veHet(){
   $('#ds').innerHTML = vDs(); $('#ds').classList.toggle('mo', moDs);
   $('#dsn').textContent = `Đã hỏi (${C.filter(tt).length})`; $('#dsn').setAttribute('aria-expanded', moDs);
-  $('#chat').innerHTML = cur ? vChat(cur) : vChao();
+  $('#chat').innerHTML = dangSua ? vSua() : cur ? vChat(cur) : vChao(); $('#f').hidden = !!dangSua;
   const q = cur && hienTai(cur), o = $('#o');
   o.placeholder = !q ? 'Nhắn tin…' : q.kieu === 'bang' ? 'Điền vào các ô ở trên' : q.vd ? `Ví dụ: ${q.vd}` : 'Nhắn tin…';
   o.inputMode = q && (q.kieu === 'dt') ? 'tel' : 'text';
 }
 function xuong(){ requestAnimationFrame(() => { if (!cur && !chao.length) return scrollTo(0, 0); const c = cur && (hienTai(cur) ? $('#cau') : tam.length ? null : $('.tkq')); if (c && !hienTai(cur)) c.previousElementSibling.scrollIntoView({block:'start'}); else scrollTo(0, document.documentElement.scrollHeight); if (matchMedia('(pointer:fine)').matches) $('#o').focus({preventScroll:true}); }); }
+
+/* ---------- Sửa thủ tục ngay trên web ----------
+   Chỗ sửa nằm ở khoá tt-sua trên máy này: {mã thủ tục: {ten, mo, an, h:{mã câu:{t, x}}, g:{khoá giấy:{t, d, l, x}}, m:[giấy tự thêm {id, n, t, d, l}]}}.
+   Khoá giấy là f:<mã tờ> với tờ web điền, còn lại là tên gốc. Bản gốc trong file tt-*.js không đổi, nên lúc nào cũng trả về được. */
+let SUA = LS.get('tt-sua', {}), dangSua = null, moDong = '', qly = false, loiSua = '';
+if (!SUA || typeof SUA !== 'object' || Array.isArray(SUA)) SUA = {};
+const suaCua = id => SUA[id] || {}, ghiSua = id => SUA[id] = SUA[id] || {}, khoa = x => x.f ? 'f:' + x.f : x.t;
+const dapAn = s => { const an = tt(s).hoi.filter(q => q.an && !(q.id in s.a)); return an.length ? {...Object.fromEntries(an.map(q => [q.id, ''])), ...s.a} : s.a; };
+/* chữ người dùng gõ: luôn thoát HTML, link http(s) thì bấm được */
+const chuSua = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>');
+const boThe = h => { const e = document.createElement('template'); e.innerHTML = String(h || '').replace(/<br\s*\/?>/g, '\n'); e.content.querySelectorAll('a').forEach(a => { a.textContent = `${a.textContent.replace(/\s*↗$/, '')}: ${a.getAttribute('href')} `; }); return e.content.textContent.trim(); };
+function apSua(){
+  TTS.forEach(t => { const S = suaCua(t.id), g = t.goc; t.ten = S.ten || g.ten; t.mo = S.mo != null ? chuSua(S.mo) : g.mo; t.an = !!S.an;
+    t.hoi.forEach((q, i) => { const h = (S.h || {})[q.id] || {}; q.hoi = h.t || g.hoi[i]; q.an = !!h.x && q.boqua !== false; }); });
+}
+function luuSua(){ Object.keys(SUA).forEach(id => { const S = SUA[id]; ['h', 'g'].forEach(k => { if (!S[k]) return; Object.keys(S[k]).forEach(x => { if (!Object.keys(S[k][x]).length) delete S[k][x]; }); if (!Object.keys(S[k]).length) delete S[k]; }); if (S.m && !S.m.length) delete S.m; if (!Object.keys(S).length) delete SUA[id]; });
+  loiSua = LS.set('tt-sua', SUA) ? '' : 'Máy không lưu được chỗ sửa (bộ nhớ trình duyệt đầy hoặc đang ở chế độ riêng tư).'; apSua(); }
+/* các nhóm giấy sau khi sửa; ca = true thì giữ cả giấy đã xoá để lấy lại */
+function nhomGiay(s, ca){
+  const t = tt(s), S = suaCua(t.id), g = S.g || {}, G = t.canco(dapAn(s)).map((n, i) => ({...n, i, ds:n.ds.map((x, j) => { const e = g[khoa(x)] || {}; return {...x, k:i + '.' + j, khoa:khoa(x), x:e.x, t:e.t || x.t, d:e.d != null ? chuSua(e.d) : x.d, l:e.l != null ? e.l : x.l}; }).filter(x => ca || !x.x)}));
+  (S.m || []).forEach(m => { const n = G.find(z => z.ten === m.n) || G.at(-1); if (n) n.ds.push({k:'m' + m.id, tu:m.id, t:m.t || 'Giấy mới', d:chuSua(m.d || ''), l:/^https?:\/\//.test(m.l || '') ? m.l : ''}); });
+  return ca ? G : G.filter(n => n.ds.length);
+}
+function boGiay(s){ const n = nhomGiay(s, 1).flatMap(g => g.ds).filter(x => x.x).length; return n ? `<p class="tn">Bạn đã xoá ${n} giấy khỏi danh sách này. <button type="button" class="linkb" data-st="${s.tt}">Xem lại</button></p>` : ''; }
+const o1 = (l, at, v, dai) => `<label>${l}${dai ? `<textarea rows="3" ${at}>${esc(v || '')}</textarea>` : `<input ${at} value="${esc(v || '')}" autocomplete="off">`}</label>`;
+function vQly(ds, an){
+  return `<div class="tst">${ds.map(t => `<div class="tsd"><b>${esc(t.ten)}</b><span class="tk"><button type="button" data-st="${t.id}">Sửa</button><button type="button" data-san="${t.id}">Xoá</button></span></div>`).join('')}${an.map(t => `<div class="tsd xoa"><b>${esc(t.ten)}</b><span class="tk"><button type="button" data-san="${t.id}">Lấy lại</button></span></div>`).join('')}</div>`;
+}
+/* câu hỏi đổi chữ theo câu trả lời thì lấy bản đang dùng */
+const cauMau = (q, s) => { try { return giaTri(q.hoi, s || {a:{}}) || q.id; } catch(e){ return typeof q.nhan === 'string' ? q.nhan : q.id; } };
+function vSua(){
+  const t = TTS.find(x => x.id === dangSua), S = suaCua(t.id), s = cur && cur.tt === t.id && !hienTai(cur) && !dung(cur) ? cur : C.find(c => c.tt === t.id && !hienTai(c) && !dung(c)), hs = t.hoi;
+  const cau = q => { const k = 'h:' + q.id, c = cauMau(q, s);
+    if (q.an) return `<div class="tsd xoa"><b>${esc(c)}</b><span class="tk"><button type="button" data-hx="${q.id}">Lấy lại</button></span></div>`;
+    return `<div class="tsd"><b>${esc(c)}</b><span class="tk"><button type="button" data-md="${esc(k)}" aria-expanded="${moDong === k}">${moDong === k ? 'Xong' : 'Sửa'}</button>${q.boqua === false ? '<small>Bắt buộc</small>' : `<button type="button" data-hx="${q.id}">Xoá</button>`}</span>${moDong === k ? `<div class="tsm">${o1('Câu hỏi', `data-sh="${q.id}"`, c)}</div>` : ''}</div>`; };
+  const giay = x => { const k = x.tu ? 'm:' + x.tu : 'g:' + x.khoa, m = x.tu && S.m.find(y => y.id === x.tu);
+    if (x.x) return `<div class="tsd xoa"><b>${esc(x.t)}</b><span class="tk"><button type="button" data-gx="${esc(k)}">Lấy lại</button></span></div>`;
+    return `<div class="tsd"><b>${esc(x.t)}</b><span class="tk"><button type="button" data-md="${esc(k)}" aria-expanded="${moDong === k}">${moDong === k ? 'Xong' : 'Sửa'}</button><button type="button" data-gx="${esc(k)}">Xoá</button></span>${moDong === k ? `<div class="tsm">${o1('Tên giấy', `data-sg="${esc(k)}" data-p="t"`, m ? m.t : x.t)}${o1('Ghi chú', `data-sg="${esc(k)}" data-p="d"`, m ? m.d : boThe(x.d), 1)}${o1('Link (bắt đầu bằng https://)', `data-sg="${esc(k)}" data-p="l" inputmode="url"`, m ? m.l : x.l)}</div>` : ''}</div>`; };
+  return `<div class="tst"><div class="tsh2"><h2>Sửa thủ tục</h2><button type="button" class="btn sm pri" data-sx="1">Xong</button></div>
+    <p class="tn">Gõ xong là lưu ngay, chỉ trên máy này. Muốn đổi cho mọi máy thì bấm Chép chỗ sửa ở cuối trang rồi gửi cho Claude.</p>${loiSua ? `<div class="tnote" role="alert">${esc(loiSua)}</div>` : ''}
+    <div class="tsm">${o1('Tên thủ tục', 'data-s1="ten"', t.ten)}${o1('Lời giới thiệu', 'data-s1="mo"', S.mo != null ? S.mo : boThe(t.goc.mo), 1)}</div>
+    <h3>Giấy cần chuẩn bị</h3>${s ? nhomGiay(s, 1).map(g => `<h4>${esc(g.ten)}</h4>${g.ds.map(giay).join('')}<button type="button" class="linkb" data-gt="${esc(g.ten)}">+ Thêm giấy</button>`).join('') + '<p class="tn">Danh sách này theo câu trả lời gần nhất của bạn. Xoá một tờ web điền thì file PDF cũng không còn tờ đó.</p>' : `<p class="tn">Danh sách giấy tuỳ theo câu trả lời. Bạn trả lời xong một lần rồi quay lại đây để sửa.</p><div class="tc"><button type="button" data-tt="${t.id}">Bắt đầu trả lời</button></div>`}
+    <h3>Các bước hỏi (${hs.filter(q => !q.an).length})</h3><p class="tn">Xoá một bước thì ô đó trên giấy để trống. Bước bắt buộc quyết định cần giấy nào nên không xoá được.</p>${hs.map(cau).join('')}
+    <h3>Khác</h3><div class="tc"><button type="button" data-chep="1">Chép chỗ sửa</button><button type="button" data-dan="1">Dán chỗ sửa từ máy khác</button><button type="button" data-goc="1"${SUA[t.id] ? '' : ' disabled'}>Trả về như ban đầu</button><button type="button" data-san="${t.id}">Xoá thủ tục này</button></div><div id="dan"></div></div>`;
+}
+/* đọc chỗ sửa dán vào: chỉ nhận đúng dạng, mọi chữ đều là văn bản thường */
+function docDan(t){
+  let o; try { o = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch(e){ return null; }
+  const ch = v => typeof v === 'string' ? v.slice(0, 2000) : undefined, gon = z => Object.fromEntries(Object.entries(z).filter(([, v]) => v !== undefined)), R = {};
+  TTS.forEach(t => { const S = o && Object.hasOwn(o, t.id) && o[t.id]; if (!S || typeof S !== 'object') return; const mp = (m, f) => m && typeof m === 'object' ? Object.fromEntries(Object.entries(m).filter(([k, v]) => k !== '__proto__' && v && typeof v === 'object').map(([k, v]) => [k, gon(f(v))])) : undefined;
+    R[t.id] = gon({ten:ch(S.ten), mo:ch(S.mo), an:S.an ? 1 : undefined, h:mp(S.h, v => ({t:ch(v.t), x:v.x ? 1 : undefined})), g:mp(S.g, v => ({t:ch(v.t), d:ch(v.d), l:/^https?:\/\//.test(v.l || '') || v.l === '' ? ch(v.l) : undefined, x:v.x ? 1 : undefined})), m:Array.isArray(S.m) ? S.m.filter(v => v && typeof v === 'object').slice(0, 50).map((v, i) => ({id:ch(v.id) || 'd' + i, n:ch(v.n) || '', t:ch(v.t) || '', d:ch(v.d) || '', l:ch(v.l) || ''})) : undefined}); });
+  return Object.keys(R).length ? R : null;
+}
+document.addEventListener('input', e => { const i = e.target, d = i.dataset, t = dangSua && TTS.find(x => x.id === dangSua); if (!t) return; const v = i.value.trim();
+  if (d.s1){ const S = ghiSua(t.id); if (!v || v === (d.s1 === 'ten' ? t.goc.ten : boThe(t.goc.mo))) delete S[d.s1]; else S[d.s1] = v; }
+  else if (d.sh){ const S = ghiSua(t.id), h = (S.h = S.h || {})[d.sh] = (S.h[d.sh] || {}); if (!v || v === t.goc.hoi[t.hoi.findIndex(q => q.id === d.sh)]) delete h.t; else h.t = v; }
+  else if (d.sg){ const S = ghiSua(t.id), k = d.sg.slice(2), link = d.p === 'l' && v && !/^https?:\/\//.test(v); i.setCustomValidity(link ? 'Link phải bắt đầu bằng https://' : ''); if (link) return;
+    if (d.sg[0] === 'm') S.m.find(x => x.id === k)[d.p] = v; else { const g = (S.g = S.g || {})[k] = (S.g[k] || {}); if (d.p === 't' && !v) delete g.t; else g[d.p] = v; } }
+  else return;
+  luuSua(); });
+function bamSua(b, d){
+  const ve = () => { veHet(); return true; }, len = () => { veHet(); scrollTo(0, 0); return true; };
+  if (d.qly){ qly = !qly; return ve(); }
+  if (d.st){ dangSua = d.st; moDong = ''; return len(); }
+  if (d.san){ const t = TTS.find(x => x.id === d.san), S = ghiSua(t.id); if (S.an) delete S.an; else { if (!confirm(`Xoá "${t.ten}" khỏi danh sách trên máy này? Lấy lại được ở nút Sửa thủ tục.`)) { luuSua(); return true; } S.an = 1; dangSua = null; cur = null; qly = true; } luuSua(); return ve(); }
+  if (!dangSua) return false;
+  const t = TTS.find(x => x.id === dangSua);
+  if (d.sx){ dangSua = null; moDong = ''; return len(); }
+  if (d.md){ moDong = moDong === d.md ? '' : d.md; ve(); const i = $('.tsd .tsm input'); if (i) i.focus(); return true; }
+  if (d.hx){ const S = ghiSua(t.id), h = (S.h = S.h || {})[d.hx] = (S.h[d.hx] || {}); if (h.x) delete h.x; else h.x = 1; luuSua(); return ve(); }
+  if (d.gx){ const S = ghiSua(t.id), k = d.gx.slice(2); if (d.gx[0] === 'm'){ const m = S.m.find(x => x.id === k); if (m.t && !confirm(`Xoá "${m.t}"? Giấy bạn tự thêm thì không lấy lại được.`)) return true; S.m = S.m.filter(x => x.id !== k); } else { const g = (S.g = S.g || {})[k] = (S.g[k] || {}); if (g.x) delete g.x; else g.x = 1; } moDong = ''; luuSua(); return ve(); }
+  if (d.gt){ const S = ghiSua(t.id), id = Date.now().toString(36); (S.m = S.m || []).push({id, n:d.gt, t:'', d:'', l:''}); moDong = 'm:' + id; luuSua(); ve(); const i = $('.tsd .tsm input'); if (i) i.focus(); return true; }
+  if (d.goc){ if (confirm(`Bỏ hết chỗ sửa của "${t.ten}" và trả về như ban đầu?`)){ delete SUA[t.id]; luuSua(); moDong = ''; } return ve(); }
+  if (d.chep){ const x = JSON.stringify(SUA); const xong = () => { b.textContent = 'Đã chép'; setTimeout(() => { b.textContent = 'Chép chỗ sửa'; }, 2000); }, tay = () => { $('#dan').innerHTML = `<div class="tsm">${o1('Chọn hết chữ dưới đây rồi chép', 'readonly', x, 1)}</div>`; $('#dan textarea').select(); };
+    if (navigator.clipboard) navigator.clipboard.writeText('Chỗ sửa thủ tục trên web: ' + x).then(xong, tay); else tay(); return true; }
+  if (d.dan){ $('#dan').innerHTML = `<div class="tsm">${o1('Dán chỗ sửa vào đây', 'id="dano"', '', 1)}<div class="tc"><button type="button" class="chinh" data-danok="1">Lưu</button></div></div>`; $('#dano').focus(); return true; }
+  if (d.danok){ const R = docDan($('#dano').value); if (!R){ loiSua = 'Chưa đọc được. Bạn chép lại toàn bộ từ nút Chép chỗ sửa ở máy kia.'; return len(); } if (Object.keys(SUA).length && !confirm('Thay chỗ sửa đang có trên máy này bằng bản vừa dán?')) return true; SUA = R; luuSua(); return len(); }
+  return false;
+}
 
 /* ---------- Vẽ chữ đen lên tờ khai ----------
    Ô (đơn vị theo pg.k): {x, y, w, t} chữ, y là đường kẻ dưới; {o:[x, y, rx, ry]} khoanh tròn; {v:[x, y]} dấu tích. */
@@ -238,7 +318,7 @@ async function taoPdf(ds){
 }
 /* Trang đầu của file tổng: danh sách giấy */
 function trangDs(s){
-  const t = tt(s), G = t.canco(s.a), rows = []; G.forEach((g, i) => { rows.push([g.ten]); g.ds.forEach((x, j) => rows.push([x.t + (x.j ? '　' + x.j : ''), (x.d || '').replace(/<[^>]+>/g, ''), s.ok[i + '.' + j]])); });
+  const t = tt(s), rows = []; nhomGiay(s).forEach(g => { rows.push([g.ten]); g.ds.forEach(x => rows.push([x.t + (x.j ? '　' + x.j : ''), (x.d || '').replace(/<[^>]+>/g, ''), s.ok[x.k]])); });
   const [, m] = nen(1), pages = [[]]; let y = 118;
   rows.forEach(r => { if (r.length === 1){ if (y > 740){ pages.push([]); y = 60; } y += 12; pages.at(-1).push({g:r[0], y}); y += 20; return; }
     m.font = `600 10.5px ${FV}`; const a = goi(m, r[0], 440); m.font = `400 9px ${FV}`; const b = r[1] ? goi(m, r[1], 440) : [], cao = a.length * 15 + b.length * 13 + 9;
@@ -273,6 +353,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') dongXem(); }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, q = cur && hienTai(cur);
   if (d.dong) return dongXem();
+  if (bamSua(b, d)) return;
+  if (dangSua && (d.moi || d.mo || d.tt)) dangSua = null;
   if (d.tai != null) return tai(b);
   if (d.xem != null) return xem(+d.xem);
   if (d.moi){ cur = null; chao = []; tam = []; nhapLoi = ''; moDs = false; veHet(); return scrollTo(0, 0); }
@@ -294,9 +376,9 @@ document.addEventListener('click', e => {
   if (d.bd){ const r = docBang().filter(x => Object.values(x).some(Boolean)); for (const x of r) for (const c of q.cot){ if (c.can && !x[c.id]){ nhapLoi = `Còn thiếu: ${c.ten}.`; return veHet(); } if (c.doc && x[c.id]){ const k = c.doc(x[c.id]); if (k.loi){ nhapLoi = `${c.ten}: ${k.loi}`; return veHet(); } x[c.id] = k.v; } } giuBang(r.length ? r : [{}]); return tra(q, r.length ? r : ''); }
 });
 $('#f').addEventListener('submit', e => { e.preventDefault(); const o = $('#o'), t = o.value; o.value = ''; gui(t); if (nhapLoi) o.value = t; });
-window.TT = {DOC, FJ, goi, nm, ngayVN, hom, luiThang, esc,
-  them(x){ TTS.push(x); x.hoi.forEach(q => { TEN[q.id] = TEN[q.id] || (typeof q.nhan === 'string' ? q.nhan.toLowerCase() : q.id); }); },
-  mo(){ const h = new URLSearchParams(location.hash.slice(1)).get('tt'); if (h && TTS.some(x => x.id === h)){ history.replaceState(null, '', location.pathname); batDau(h, {}); } else veHet();
+window.TT = {DOC, FJ, FV, giup, goi, nm, ngayVN, hom, luiThang, esc,
+  them(x){ x.hoi = x.hoi.map(q => ({...q})); x.goc = {ten:x.ten, mo:x.mo || '', hoi:x.hoi.map(q => q.hoi)}; TTS.push(x); x.hoi.forEach(q => { TEN[q.id] = TEN[q.id] || (typeof q.nhan === 'string' ? q.nhan.toLowerCase() : q.id); }); },
+  mo(){ apSua(); const h = new URLSearchParams(location.hash.slice(1)).get('tt'); if (h && TTS.some(x => x.id === h)){ history.replaceState(null, '', location.pathname); batDau(h, {}); } else veHet();
     if (window.TienDo) TienDo.nap().then(() => { if (!cur) veHet(); }); }};
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(() => {});
 })();

@@ -97,3 +97,17 @@
 .pdang{display:block;border:1px solid var(--line);background:var(--surface);color:inherit;text-decoration:none;border-radius:18px;padding:14px 16px;margin:0 0 10px;max-width:560px}.pdang .ppt{font-size:19px}.pdang small{color:var(--ink-2);font-size:14px}.pdang .pth{margin-bottom:6px}
 .pnut:focus-visible,.pdang:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media(min-width:760px){.pnut{width:auto;display:inline-block;margin-right:8px;padding-left:24px;padding-right:24px}}
+/* sửa thủ tục ngay trên web */
+#f[hidden]{display:none}
+.tst{border:1px solid var(--line);border-radius:20px;padding:16px;background:var(--bg)}
+.tst h2{font-size:20px;margin:0}.tst h3{font-size:16px;margin:22px 0 4px}.tst h4{font-size:14px;font-weight:600;color:var(--ink-2);margin:14px 0 2px}
+.tsh2{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tsd{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.tsd>b{flex:1 1 180px;min-width:0;font-weight:600;overflow-wrap:anywhere}.tsd .tk{margin-left:auto;align-items:center}.tsd .tk small{color:var(--ink-3);font-size:13px;padding:6px}
+.tsd.xoa>b{text-decoration:line-through;color:var(--ink-3);font-weight:400}
+.tsm{flex:1 1 100%;display:grid;gap:10px;margin:8px 0}
+.tsm label{font-size:14px;color:var(--ink-2)}
+.tsm input,.tsm textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;border-radius:12px;border:1px solid var(--line-2,rgba(242,240,234,.24));background:var(--sunken);color:var(--ink);padding:10px 12px;font:inherit;font-size:16px;line-height:1.5}
+.tsm input:invalid{border-color:var(--warn)}
+.tsm textarea{resize:vertical}.tc button:disabled{opacity:.45;cursor:default}
+.tw textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}

@@ -22,7 +22,6 @@ const GOI = [
     {ten:'Làm lại thẻ cư trú bị mất', jp:'在留カードの再交付申請', vi:'Phải xin trong 14 ngày kể từ khi biết mất thẻ.', u:[ISA + 'procedures/nyuukokukanri10_00010.html'], tu:/mat the|the (cu tru|ngoai kieu)/}]],
   ['Gia đình', [
     {ten:'Khai sinh cho con', jp:'出生届', vi:'Nộp ở 市役所/区役所 trong 14 ngày sau khi sinh.', u:[HT + '5-1.html'], tu:/khai sinh/},
-    {ten:'Xin visa cho con mới sinh', jp:'在留資格取得許可申請', vi:'Xin trong 30 ngày sau khi sinh, làm ngay sau khai sinh.', u:[ISA + 'procedures/16-10.html'], f:[[FILE + '930004120.pdf', '在留資格取得許可申請書（家族滞在）']], tu:/visa.*con.*sinh|con (moi )?sinh/},
     {ten:'Đăng ký kết hôn', jp:'婚姻届', vi:'Kết hôn ở Nhật, cần thêm giấy của Đại sứ quán Việt Nam.', u:[HT + '5-2.html'], tu:/ket hon|cuoi/}]],
   ['Thuế và tiền', [
     {ten:'Khai người phụ thuộc với công ty', jp:'給与所得者の扶養控除等（異動）申告書', vi:'Công ty phát cuối năm. Khai đúng bố mẹ, con ở Việt Nam thì được giảm thuế.', u:['https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/gensen/annai/1648_01.htm'], tu:/phu thuoc|cuoi nam|nencho/},

@@ -48,3 +48,11 @@ Mỗi câu hỏi có `id`, `nhan` (tên ngắn), `hoi`, và tuỳ câu: `chon` (
 - Không chắc thì ghi rõ là chưa chắc và đưa số điện thoại hoặc link chính thức. Không đoán.
 - Không đụng tới dữ liệu của tab Đón bố mẹ (`don3-v`, `don3-t`, `don3-luc`).
 - Khoá lưu của tab này: `tt-chat` (cuộc chat), `tt-nguoi` (thông tin dùng lại), `tt-them` (yêu cầu thêm thủ tục).
+
+## Sửa thủ tục ngay trên web
+
+- Người dùng bấm Sửa thủ tục ở trang đầu, hoặc Sửa danh sách giấy ở phần kết quả. Chỗ sửa lưu ở khoá `tt-sua` trên máy đó, không đổi file `tt-*.js`.
+- Câu hỏi có `boqua:false` thì sửa chữ được, không xoá được. Câu nào quyết định cần giấy nào thì phải để `boqua:false`.
+- Giấy được nhận ra bằng `f` (tờ web điền) hoặc tên gốc `t`. Đổi tên gốc của một giấy trong code thì chỗ sửa cũ của giấy đó không còn khớp.
+- Người dùng gửi đoạn "Chỗ sửa thủ tục trên web: {...}" nghĩa là muốn sửa cho mọi máy: chuyển nội dung đó vào file `tt-*.js` tương ứng.
+- Câu hỏi về bé và về bố mẹ (`be_*`, `k_*`, `vai`, `cm_*`) nằm ở `TT.C.CON` trong `tt-sinhcon.js`.

@@ -17,11 +17,13 @@ const cachNgay = v => v ? Math.round((Date.parse(hom()) - Date.parse(v)) / 864e5
 const KIA = a => a.vai === '父' ? 'mẹ bé' : 'bố bé', hoa = t => t[0].toUpperCase() + t.slice(1), coKia = a => !!a.k_dau && a.k_dau !== 'khong';
 const TRUOC = v => v > hom() ? 'Ngày này chưa tới. Bạn xem lại nhé.' : '';
 const CON = [
-  {id:'vai', chung:true, boqua:false, nhan:'Bạn là', hoi:'Bạn là bố hay mẹ của bé?', giup:'Bạn là người đứng tên và ký đơn.', chon:[['父', 'Bố', /^(bo|ba|cha)\b/], ['母', 'Mẹ', /^(me|ma)\b/], ['khac', 'Người khác', /khac|ong|co|chu/]]},
+  {id:'vai', chung:true, boqua:false, nhan:'Vai của bạn', hoi:'Bạn là bố hay mẹ của bé?', giup:'Bạn là người đứng tên và ký đơn.', chon:[['父', 'Bố', /^(bo|ba|cha)\b/], ['母', 'Mẹ', /^(me|ma)\b/], ['khac', 'Người khác', /khac|ong|co|chu/]]},
   {id:'k_dau', boqua:false, nhan:'Bố hoặc mẹ kia của bé', hoi:a => `${hoa(KIA(a))} đang ở đâu?`, chon:[['nhat', 'Ở Nhật', /nhat/], ['vn', 'Ở Việt Nam hoặc nước khác', /viet|nuoc/], ['khong', 'Không có, tôi nuôi con một mình', /khong|don than|mot minh/]]},
   {id:'be_ten', chung:true, boqua:false, nhan:'Họ tên bé', kieu:'tenvn', hoi:'Họ tên của bé, viết có dấu?', vd:'Nguyễn Minh An', nhac:v => `Giấy của Nhật ghi không dấu: <b>${khongDau(v)}</b>.`},
   {id:'be_sinh', chung:true, boqua:false, nhan:'Ngày sinh của bé', kieu:'ngay', hoi:'Bé sinh ngày nào?', vd:'5/12/2026', xem:TRUOC},
   {id:'be_gt', chung:true, nhan:'Giới tính của bé', hoi:'Bé là trai hay gái?', chon:[['男', 'Trai', /trai|^nam/], ['女', 'Gái', /gai|^nu/]]},
+  {id:'cm_kh', khi:coKia, chung:true, nhan:'Kết hôn', boqua:false, hoi:a => `Bạn và ${KIA(a)} đã đăng ký kết hôn chưa?`, chon:[['co', 'Đã đăng ký', /roi|da |^co/], ['noi', 'Chưa, đang sống chung như vợ chồng', /song chung/], ['khong', 'Chưa, và không sống chung', /chua|khong/]], xoa:['cm_ngay']},
+  {id:'cm_ngay', khi:a => a.cm_kh === 'co', chung:true, nhan:'Ngày đăng ký kết hôn', kieu:'ngay', hoi:'Đăng ký kết hôn ngày nào?', vd:'10/2/2025', xem:TRUOC},
 ];
 const con = (...ids) => ids.map(i => CON.find(q => q.id === i));
 
@@ -52,7 +54,7 @@ const hoi = [
   /* Bạn */
   ...lay('ten', 'sinh', 'qt'), {id:'noisinh', chung:true, nhan:'Nơi sinh', hoi:'Nơi sinh của bạn, như trên hộ chiếu?', vd:'Hà Tĩnh'},
   sua('que', {hoi:'Địa chỉ ở Việt Nam của gia đình thuộc tỉnh, thành nào?', giup:'Ghi vào ô 本国における居住地 của bé. Dùng quê bố hoặc quê mẹ đều được.'}),
-  ...lay('dc', 'dt', 'hc', 'the'),
+  ...[['dc', 'Địa chỉ ở Nhật của bạn, như trên thẻ cư trú?'], ['dt', 'Số điện thoại di động của bạn?'], ['hc', 'Số hộ chiếu của bạn?'], ['the', 'Số thẻ cư trú của bạn?']].map(([id, hoi]) => sua(id, {hoi})),
   {id:'vao', chung:true, nhan:'Ngày nhập cảnh', kieu:'ngay', hoi:'Ngày nhập cảnh Nhật của bạn?', giup:VAO, vd:'1/4/2022', xem:TRUOC},
   lay('thoihan')[0], {id:'het', nhan:'Ngày hết hạn visa', kieu:'ngay', hoi:'Visa của bạn hết hạn ngày nào?', giup:'Dòng 在留期間の満了日 trên thẻ cư trú.', vd:'20/4/2028', nhac:v => v < hom() ? 'Ngày này đã qua. Bạn xem lại thẻ.' : ''},
   sua('cty', {nhe:true, giup:'Không đi làm thì bấm Bỏ qua.'}),
@@ -64,8 +66,7 @@ const hoi = [
     {id:'k_vao', chung:true, nhan:a => 'Ngày nhập cảnh ' + KIA(a), kieu:'ngay', hoi:a => `Ngày nhập cảnh Nhật của ${KIA(a)}?`, giup:VAO, vd:'1/4/2024', xem:TRUOC},
     kiaQ('thoihan', {boqua:true, hoi:a => `Thẻ cư trú của ${KIA(a)} cấp cho mấy năm?`, nhan:a => 'Thời hạn visa ' + KIA(a)}), {id:'k_het', nhan:a => 'Hạn visa ' + KIA(a), kieu:'ngay', hoi:a => `Visa của ${KIA(a)} hết hạn ngày nào?`, vd:'20/4/2028'},
     kiaQ('cty', {nhe:true, hoi:a => `Tên công ty hoặc trường học của ${KIA(a)}?`, nhan:a => 'Nơi làm của ' + KIA(a), giup:'Không đi làm thì bấm Bỏ qua.'})].map(q => ({...q, khi:q.khi || nha})),
-  {id:'cm_kh', khi:coKia, chung:true, nhan:'Kết hôn', boqua:false, hoi:a => `Bạn và ${KIA(a)} đã đăng ký kết hôn chưa?`, chon:[['co', 'Đã đăng ký', /roi|da |^co/], ['noi', 'Chưa, đang sống chung như vợ chồng', /song chung/], ['khong', 'Chưa, và không sống chung', /chua|khong/]], xoa:['cm_ngay']},
-  {id:'cm_ngay', khi:a => a.cm_kh === 'co', chung:true, nhan:'Ngày đăng ký kết hôn', kieu:'ngay', hoi:'Đăng ký kết hôn ngày nào?', vd:'10/2/2025', xem:TRUOC},
+  ...con('cm_kh', 'cm_ngay'),
   {id:'be_cogd', nhan:'Người thân khác', hoi:'Bé còn anh chị ruột, ông bà, cô dì chú bác nào ở Nhật, hoặc ở chung nhà với ai nữa không?', giup:'Bố mẹ thì web tự ghi, bạn không cần kể lại.', chon:C.CK, xoa:['be_gd']},
   sua('gd', {id:'be_gd', khi:a => a.be_cogd === 'co', cot:lay('gd')[0].cot.map(c => c.id === 'qh' ? {...c, ten:'Quan hệ với bé', chon:[['兄', 'Anh trai'], ['姉', 'Chị gái'], ['祖父', 'Ông'], ['祖母', 'Bà'], ['叔父', 'Chú, bác, cậu'], ['叔母', 'Cô, dì'], ['同居人', 'Người ở chung']]} : c.id === 'chung' ? {...c, ten:'Ở chung nhà với bé?'} : c)}),
   {id:'xin', nhan:'Thời hạn muốn xin', hoi:'Bạn muốn xin visa mấy năm cho bé?', giup:'Cục có thể cấp khác với mong muốn.', chon:[['5年', '5 năm', /5/], ['3年', '3 năm', /3 nam|^3$/], ['1年', '1 năm', /1 nam|^1$/]]},
