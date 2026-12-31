@@ -13,8 +13,19 @@
     "n": 3,
     "luc": "2026-12-31T14:07",
     "ghi": "Đủ danh sách giấy, lệ phí, thời gian xét theo trang Cục Xuất nhập cảnh"
+   },
+   {
+    "n": 4,
+    "luc": "2026-12-31T14:19",
+    "ghi": "Câu hỏi và 5 bộ giấy tự điền"
+   },
+   {
+    "n": 5,
+    "luc": "2026-12-31T14:19",
+    "ghi": "Đã thử các trường hợp, xem từng trang PDF"
    }
-  ]
+  ],
+  "hoi": "Bạn xem bản nháp. Có làm thêm diện vợ chồng và diện 70 điểm không?"
  },
  {
   "id": "myayitm3",
