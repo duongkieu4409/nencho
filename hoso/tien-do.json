@@ -13,8 +13,25 @@
     "n": 3,
     "luc": "2026-12-31T20:12",
     "ghi": "Đối chiếu trang Đại sứ quán, Tổng lãnh sự quán Osaka và Fukuoka"
+   },
+   {
+    "n": 4,
+    "luc": "2026-12-31T20:21",
+    "ghi": ""
+   },
+   {
+    "n": 5,
+    "luc": "2026-12-31T20:21",
+    "ghi": ""
+   },
+   {
+    "n": 6,
+    "luc": "2026-12-31T20:21",
+    "ghi": ""
    }
-  ]
+  ],
+  "tt": "khai-sinh-ho-chieu",
+  "hoi": ""
  },
  {
   "id": "visa-con-sinh",
@@ -30,8 +47,25 @@
     "n": 3,
     "luc": "2026-12-31T20:12",
     "ghi": "Đủ danh sách giấy, hạn nộp, mẫu đơn theo trang Cục Xuất nhập cảnh"
+   },
+   {
+    "n": 4,
+    "luc": "2026-12-31T20:21",
+    "ghi": ""
+   },
+   {
+    "n": 5,
+    "luc": "2026-12-31T20:21",
+    "ghi": ""
+   },
+   {
+    "n": 6,
+    "luc": "2026-12-31T20:21",
+    "ghi": ""
    }
-  ]
+  ],
+  "tt": "visa-con",
+  "hoi": ""
  },
  {
   "id": "myayi6d6",
