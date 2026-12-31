@@ -52,6 +52,7 @@
 .txh{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}.txh b{flex:1;min-width:0}
 .txp{flex:1;overflow:auto;padding:4px 14px 30px}
 .tp{position:relative;max-width:900px;margin:0 auto 16px;background:#fff;aspect-ratio:595.28/841.89}
+.tp.ngang{aspect-ratio:841.89/595.28}
 .tp img,.tp canvas{position:absolute;inset:0;width:100%;height:100%}
 @media (max-width:800px){
   .tw{display:block}

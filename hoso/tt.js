@@ -217,7 +217,7 @@ function veO(ctx, cells, k){
   });
 }
 const A4 = [595.28, 841.89];
-const nen = z => { const c = document.createElement('canvas'); c.width = Math.round(A4[0] * z); c.height = Math.round(A4[1] * z); const x = c.getContext('2d'); x.z = z; return [c, x]; };
+const nen = (z, ngang) => { const c = document.createElement('canvas'), [W, H] = ngang ? [A4[1], A4[0]] : A4; c.width = Math.round(W * z); c.height = Math.round(H * z); const x = c.getContext('2d'); x.z = z; return [c, x]; };
 /* Trang tự vẽ (danh sách giấy, sơ yếu lý lịch): ve(ctx, z, helper) vẽ trên nền trắng */
 const giup = (x, z, FONT = FJ) => ({FONT, goi:(t, w) => goi(x, t, w * z), chu(t, X, Y, s = 10, b = 400){ x.fillStyle = '#000'; x.font = `${b} ${s * z}px ${FONT}`; x.fillText(t, X * z, Y * z); }, rong(t, s = 10, b = 400){ x.font = `${b} ${s * z}px ${FONT}`; return x.measureText(t).width / z; }, ke(a, b, c, d, w = .7){ x.strokeStyle = '#000'; x.lineWidth = w * z; x.beginPath(); x.moveTo(a * z, b * z); x.lineTo(c * z, d * z); x.stroke(); }, hop(a, b, w, h, l = .7){ x.strokeStyle = '#000'; x.lineWidth = l * z; x.strokeRect(a * z, b * z, w * z, h * z); }});
 const kho = {};
@@ -230,7 +230,7 @@ async function taoPdf(ds){
     if (pg.file){ mo[pg.file] = mo[pg.file] || await L.PDFDocument.load(await nap(pg.file)); const [cp] = await out.copyPages(mo[pg.file], [pg.so - 1]); page = out.addPage(cp); }
     else page = out.addPage(A4);
     if (!pg.o && !pg.ve) continue;
-    const z = 3.5, [c, x] = nen(z);
+    const z = 3.5, [c, x] = nen(z, pg.ngang);
     if (pg.ve){ x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); pg.ve(x, z, giup(x, z)); } else veO(x, pg.o, pg.k * z);
     page.drawImage(await out.embedPng(c.toDataURL('image/png')), {x:0, y:0, width:page.getWidth(), height:page.getHeight()});
   } }
@@ -251,9 +251,9 @@ function trangDs(s){
 async function lamPdf(which){ const s = cur, ds = taiLieu(s); await Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 12px "Be Vietnam Pro"`, 'aế'))); return new Blob([await taoPdf(which === 'all' ? [trangDs(s), ...ds] : [ds[+which]])], {type:'application/pdf'}); }
 function xem(i){
   const d = taiLieu(cur)[i], m = document.createElement('div'); m.className = 'txem'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', d.ten);
-  m.innerHTML = `<div class="txh"><b>${esc(d.ten)}</b><button type="button" class="btn sm" data-tai="${i}">Tải PDF</button><button type="button" class="btn sm pri" data-dong="1">Đóng</button></div><div class="txp">${d.trang.map(p => p.ve || p.anh ? `<div class="tp">${p.anh ? `<img src="${p.anh}" alt="">` : ''}<canvas></canvas></div>` : '<p class="tn">Trang này là mẫu trống, có trong file PDF.</p>').join('')}</div>`;
+  m.innerHTML = `<div class="txh"><b>${esc(d.ten)}</b><button type="button" class="btn sm" data-tai="${i}">Tải PDF</button><button type="button" class="btn sm pri" data-dong="1">Đóng</button></div><div class="txp">${d.trang.map(p => p.ve || p.anh ? `<div class="tp${p.ngang ? ' ngang' : ''}">${p.anh ? `<img src="${p.anh}" alt="">` : ''}<canvas></canvas></div>` : '<p class="tn">Trang này là mẫu trống, có trong file PDF.</p>').join('')}</div>`;
   document.body.appendChild(m); document.body.style.overflow = 'hidden'; const cs = m.querySelectorAll('canvas'); let n = 0;
-  d.trang.filter(p => p.ve || p.anh).forEach(p => { const c = cs[n++], z = 2.2, [k, x] = nen(z); if (p.ve) p.ve(x, z, giup(x, z)); else if (p.tren) p.tren(x, z); else veO(x, p.o || [], p.k * z); c.width = k.width; c.height = k.height; c.getContext('2d').drawImage(k, 0, 0); });
+  d.trang.filter(p => p.ve || p.anh).forEach(p => { const c = cs[n++], z = 2.2, [k, x] = nen(z, p.ngang); if (p.ve) p.ve(x, z, giup(x, z)); else if (p.tren) p.tren(x, z); else veO(x, p.o || [], p.k * z); c.width = k.width; c.height = k.height; c.getContext('2d').drawImage(k, 0, 0); });
   m.querySelector('[data-dong]').focus();
 }
 const dongXem = () => { const m = $('.txem'); if (m){ m.remove(); document.body.style.overflow = ''; } };

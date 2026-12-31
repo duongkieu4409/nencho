@@ -17,7 +17,6 @@ const GOI = [
     {ten:'Gia hạn visa lao động', jp:'在留期間更新許可申請', vi:'Nộp trước khi hết hạn, xin được từ 3 tháng trước. Phần lớn người đi làm cần mỗi 1 đến 5 năm.', u:[ISA + 'procedures/16-3.html'], f:[[FILE + '930004094.pdf', '在留期間更新許可申請書（技術・人文知識・国際業務、介護）']], tu:/gia han/},
     {ten:'Đổi sang visa lao động', jp:'在留資格変更許可申請', vi:'Cho du học sinh ra trường, người từ đặc định sang kỹ sư hoặc điều dưỡng.', u:[ISA + 'procedures/16-2.html'], f:[[FILE + '930004064.pdf', '在留資格変更許可申請書（技術・人文知識・国際業務、介護）']], tu:/doi (sang )?(visa|tu cach)|chuyen visa/},
     {ten:'Đón vợ, chồng, con sang ở cùng', jp:'家族滞在　在留資格認定証明書交付申請', vi:'Visa gia đình dài hạn, khác với visa thăm thân 90 ngày.', u:[ISA + 'status/dependent.html'], tu:/(don|bao lanh).*(vo|chong|con)|gia dinh/},
-    {ten:'Xin visa vĩnh trú', jp:'永住許可申請', vi:'Nhiều giấy nhất trong các loại visa, dễ thiếu giấy thuế và lương hưu.', u:[ISA + 'procedures/16-4.html', ISA + 'procedures/zairyu_eijyu03.html'], tu:/vinh tru/},
     {ten:'Xin phép làm thêm', jp:'資格外活動許可申請', vi:'Cần cho du học sinh và người đi theo visa gia đình trước khi đi làm.', u:[ISA + 'procedures/16-8.html'], tu:/lam them|baito/},
     {ten:'Báo đổi công ty cho Cục Xuất nhập cảnh', jp:'所属（契約）機関に関する届出', vi:'Phải báo trong 14 ngày sau khi nghỉ hoặc vào công ty mới.', u:[ISA + 'procedures/nyuukokukanri10_00015.html'], tu:/(doi|chuyen|bao).*(cong ty|viec)|nghi viec/},
     {ten:'Làm lại thẻ cư trú bị mất', jp:'在留カードの再交付申請', vi:'Phải xin trong 14 ngày kể từ khi biết mất thẻ.', u:[ISA + 'procedures/nyuukokukanri10_00010.html'], tu:/mat the|the (cu tru|ngoai kieu)/}]],
@@ -45,7 +44,7 @@ const NHAT = /[\u3040-\u30ff\u4e00-\u9fff々ー・（）]{3,}/g;
 const DUOI = /\.(pdf|xlsx?|docx?)$/i;
 function docDan(t){
   const dong = t.split('\n').map(x => x.trim()).filter(Boolean), m = /(?:tên thủ tục|thủ tục)\s*[:：]\s*(.+)/i.exec(t);
-  const ten = (m ? m[1] : (dong.find(x => !/^https?:/.test(x)) || dong[0] || '')).replace(/https?:\S+/g, '').trim().slice(0, 90) || 'Thủ tục mới';
+  const ten = (m ? m[1] : (dong.find(x => !/^https?:/.test(x)) || dong[0] || '')).replace(/https?:\S+|\*\*/g, '').trim().slice(0, 90) || 'Thủ tục mới';
   const link = [...new Set((t.match(/https?:\/\/[^\s<>"'）」』、。]+/g) || []).map(u => u.replace(/[.,;:!?)\]]+$/, '')))].slice(0, 12);
   const kw = [...new Set((t.replace(/https?:\S+/g, ' ').match(NHAT) || []).map(k => k.replace(/^[（）・ー]+|[（）・ー]+$/g, '')).filter(k => k.length >= 3))].slice(0, 12);
   return {ten, link, kw, g:TAT.find(g => t.includes(g.jp)) || TAT.find(g => g.tu.test(nm(ten)))};
