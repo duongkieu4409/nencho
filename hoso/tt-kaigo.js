@@ -5,7 +5,7 @@
    https://www.moj.go.jp/isa/11_00107.html (lệ phí nộp online) */
 (() => {
 'use strict';
-const {ngayVN, luiThang, hom, them} = window.TT, {ISA, link, thangNam, nhacNhat, CK, lay, ngay3, ho, que} = window.TT.C, D = 'forms/isa/', KT = '2026-12-31';
+const {ngayVN, luiThang, hom, them} = window.TT, {ISA, link, thangNam, nhacNhat, CK, lay, ngay3, ho, que, PHI, PHIOL} = window.TT.C, D = 'forms/isa/', KT = '2026-12-31';
 
 /* ---------- Bảng tra ---------- */
 const HOC = [['大学院（博士）', 'Tiến sĩ', /tien si/, [178, 350]], ['大学院（修士）', 'Thạc sĩ', /thac si/, [367, 350]], ['大学', 'Đại học', /dai hoc/, [556, 350]], ['短期大学', 'Cao đẳng', /cao dang/, [691, 350]], ['専門学校', 'Trường nghề (専門学校)', /nghe|senmon|trung cap/, [853, 350]], ['高等学校', 'Trung học phổ thông', /pho thong|cap 3|thpt/, [178, 395]], ['中学校', 'Trung học cơ sở', /co so|cap 2|thcs/, [367, 395]]];
@@ -93,8 +93,6 @@ const canco = a => {
     {ten:'Bạn chuẩn bị', ds:[{t:'Ảnh cao 4 cm, rộng 3 cm', j:'写真', d:'Chụp trong 6 tháng gần đây, không đội mũ, nền trơn. Ghi tên ở mặt sau rồi dán vào đơn.', l:ISA + 'applications/status/photo_info_00002.html', lt:'Quy cách'}, {t:'Hộ chiếu và thẻ cư trú', j:'パスポート・在留カード', d:'Mang bản gốc để xuất trình.'}, ...THUE[a.thue || 'x']]},
     {ten:'Nhờ công ty chuẩn bị', ds:ct}];
 };
-const PHI = '1 năm 33.000円, 3 năm 64.000円, 5 năm 75.000円. Loại 3 tháng 10.000円.';
-const PHIOL = '1 năm 27.000円, 3 năm 56.000円, 5 năm 65.000円. Loại 3 tháng 10.000円. Cộng phí thanh toán 330円 hoặc 550円.';
 const BAO = ISA + 'applications/procedures/nyuukokukanri10_00015.html';
 const luuy = a => { const o = [];
   if (a.het < hom()) o.push('Visa đã quá ngày hết hạn. Bạn gọi ngay Trung tâm thông tin 0570-013904, đừng chờ chuẩn bị đủ giấy.');

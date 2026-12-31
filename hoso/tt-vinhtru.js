@@ -7,7 +7,7 @@
    eiju-check.pdf và eiju-check-vc.pdf được chuyển từ file Excel chính thức sang PDF, nội dung giữ nguyên. */
 (() => {
 'use strict';
-const {DOC, nm, ngayVN, hom, luiThang, them} = window.TT, {ISA, link, coNhat, thangNam, nhacNhat, CK, lay, ngay3, ho, que} = window.TT.C, D = 'forms/isa/', KT = '2026-12-31', K = 1 / 1.6;
+const {DOC, nm, ngayVN, hom, luiThang, them} = window.TT, {ISA, link, coNhat, thangNam, nhacNhat, CK, lay, ngay3, ho, que, toKem} = window.TT.C, D = 'forms/isa/', KT = '2026-12-31', K = 1 / 1.6;
 const NTA = 'https://www.nta.go.jp/taxes/nozei/nozei-shomei/', TRANG = ISA + 'applications/procedures/zairyu_eijyu03.html', TRANGVC = ISA + 'applications/procedures/zairyu_eijyu01.html';
 
 DOC.tien = t => { const s = nm(String(t).normalize('NFKC')).replace(/万/g, ' man'), m = s.match(/(\d[\d.,]*)\s*man/), n = m ? Math.round(parseFloat(m[1].replace(/,/g, '.')) * 1e4) : +s.replace(/\D/g, ''); return n >= 1e5 && n < 1e10 ? {v:String(n).replace(/\B(?=(\d{3})+$)/g, ',')} : {loi:'Bạn ghi số tiền cả năm, ví dụ 350 man hoặc 3500000.'}; };
@@ -120,10 +120,6 @@ const thu = a => (x, z, g) => {
   kyTen(g, Math.max(y + 40, 640));
 };
 /* Mẫu đơn chỉ có 6 dòng quá trình và 5 dòng người thân: phần còn lại sang tờ kèm theo */
-const toKem = (a, ten, lam) => (x, z, g) => {
-  g.chu('別　紙', 270, 80, 17, 700); g.chu(`${ten}　氏名：${a.ten || ''}`, 57, 110, 10.5); let y = 140;
-  lam((t, cot, ds) => { g.chu(t, 57, y, 12, 700); y += 8; [cot.map(c => c[0]), ...ds].forEach((r, i) => { let X = 57; r.forEach((v, j) => { const w = cot[j][1]; g.hop(X, y, w, 22); let s = 9.5; while (s > 6 && g.rong(v || '', s, i ? 500 : 600) > w - 10) s -= .5; g.chu(v || '', X + 5, y + 15, s, i ? 500 : 600); X += w; }); y += 22; }); y += 30; });
-};
 const kem = a => toKem(a, '永住許可申請書', bang => {
   if ((a.ls || []).length > 6) bang('16　経歴（続き）', [['年月', 90], ['経歴', 391]], a.ls.slice(6).map(r => [r.tu.replace(/^(\d+)\/0?(\d+)$/, '$1年$2月'), moc(r)]));
   if ((a.gd || []).length > 5) bang('18　在日親族及び同居者（続き）', [['続柄', 45], ['氏名', 125], ['生年月日', 65], ['国籍', 55], ['同居', 36], ['勤務先・通学先', 80], ['在留カード番号', 75]], a.gd.slice(5).map(r => [r.qh, r.ten, (r.sinh || '').replace(/-/g, '/'), r.qt, r.chung === '有' ? 'はい' : 'いいえ', r.lam, r.the]));

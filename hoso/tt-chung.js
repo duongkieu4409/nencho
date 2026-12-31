@@ -41,5 +41,13 @@ const cat = (v, a) => v ? v.split('-').map(Number) : ['', '', ''];
 const ngay3 = (v, y, X) => { const d = cat(v); return X.map(([x, w], i) => ({x, w, y, t:d[i], a:'g'})); };
 const ho = a => { const p = (a.ten || '').split(' '); return [p[0] || '', p.slice(1).join(' ')]; };
 const que = a => a.que ? tinh(a.que) || window.TT.DOC.latin(a.que).v : '';
-window.TT.C = {ISA, link, tinh, coNhat, thangNam, nhacNhat, HAN, CK, lay, cat, ngay3, ho, que};
+/* Tờ kèm theo khi bảng trên đơn hết dòng */
+const toKem = (a, ten, lam) => (x, z, g) => {
+  g.chu('別　紙', 270, 80, 17, 700); g.chu(`${ten}　氏名：${a.ten || ''}`, 57, 110, 10.5); let y = 140;
+  lam((t, cot, ds) => { g.chu(t, 57, y, 12, 700); y += 8; [cot.map(c => c[0]), ...ds].forEach((r, i) => { let X = 57; r.forEach((v, j) => { const w = cot[j][1]; g.hop(X, y, w, 22); let s = 9.5; while (s > 6 && g.rong(v || '', s, i ? 500 : 600) > w - 10) s -= .5; g.chu(v || '', X + 5, y + 15, s, i ? 500 : 600); X += w; }); y += 22; }); y += 30; });
+};
+/* Lệ phí đổi và gia hạn visa, đơn nhận từ 1/10/2026 */
+const PHI = '1 năm 33.000円, 3 năm 64.000円, 5 năm 75.000円. Loại 3 tháng 10.000円.';
+const PHIOL = '1 năm 27.000円, 3 năm 56.000円, 5 năm 65.000円. Loại 3 tháng 10.000円. Cộng phí thanh toán 330円 hoặc 550円.';
+window.TT.C = {ISA, link, tinh, coNhat, thangNam, nhacNhat, HAN, CK, lay, cat, ngay3, ho, que, toKem, PHI, PHIOL};
 })();
