@@ -13,7 +13,18 @@
     "n": 3,
     "luc": "2026-12-31T13:49",
     "ghi": "Đủ danh sách giấy, lệ phí, nơi nộp theo trang Cục Xuất nhập cảnh"
+   },
+   {
+    "n": 4,
+    "luc": "2026-12-31T14:00",
+    "ghi": "Có đủ câu hỏi và tự điền đơn"
+   },
+   {
+    "n": 5,
+    "luc": "2026-12-31T14:00",
+    "ghi": "Đã thử nhiều trường hợp và xem từng trang PDF"
    }
-  ]
+  ],
+  "hoi": "Bản nháp đã xong. Bạn xem rồi trả lời Claude có đăng không."
  }
 ]
