@@ -118,11 +118,11 @@ const quanHe = a => { const jp = a.dkjp && a.dkjp !== 'なし', vn = a.dkvn && a
   } else o.push({t:'4. Giấy khai sinh, bản sao', j:'出生証明書（写し）', d:DICH}, ...(/養/.test(a.nqh) ? [{t:'4. Giấy chứng nhận nhận con nuôi', j:'養子縁組を証する文書', d:'Danh sách của Cục chỉ ghi chung là giấy tương đương chứng minh quan hệ. Bạn hỏi 0570-013904 để chắc giấy nào dùng được.'}] : []));
   return o; };
 const NOI = 'Xin ở 区役所, 市役所 hoặc 役場 nơi người đó đăng ký ở vào ngày 1/1. Cấp trong vòng 3 tháng.';
-const nuoi = a => [{t:'5. Bản sao thẻ cư trú hoặc hộ chiếu', j:'在留カード又は旅券の写し', d:'Cục yêu cầu 1 trong 2. Có người đã nộp sao cả hai để dễ đối chiếu.'}, ...(KHONGLUONG(a) ? [
-    {t:'6. Giấy số dư ngân hàng đứng tên người đó, hoặc giấy học bổng', j:'預金残高証明書 / 奨学金給付に関する証明書', d:'Giấy học bổng phải ghi số tiền và thời gian nhận.'}, {t:'6. Giấy khác cho thấy đủ tiền nuôi bạn, nếu có', j:'生活費用を支弁できることを証するもの'}] : [
-    a.nchu === 'chu' ? {t:'6. Bản sao giấy phép kinh doanh hoặc giấy tương tự', j:'営業許可書の写し等', d:'Giấy cho biết người đó làm nghề gì.'} : {t:'6. Giấy chứng nhận đang làm việc', j:'在職証明書', d:'Xin ở công ty.'},
-    {t:'6. Giấy thuế cư trú, có tổng thu nhập 1 năm', j:'住民税の課税（非課税）証明書', d:NOI + ' Nếu nơi đó không cấp được vì mới sang Nhật hoặc mới chuyển nhà, bạn hỏi Cục Xuất nhập cảnh gần nhất.'},
-    {t:'6. Giấy chứng nhận đã nộp thuế cư trú', j:'住民税の納税証明書', d:'Xin cùng chỗ. Nếu một tờ ghi đủ cả thu nhập và tình trạng nộp thuế thì chỉ cần tờ đó.'}])];
+const nuoi = (a, s5 = '5', s6 = '6') => [{t:s5 + '. Bản sao thẻ cư trú hoặc hộ chiếu', j:'在留カード又は旅券の写し', d:'Cục yêu cầu 1 trong 2. Có người đã nộp sao cả hai để dễ đối chiếu.'}, ...(KHONGLUONG(a) ? [
+    {t:s6 + '. Giấy số dư ngân hàng đứng tên người đó, hoặc giấy học bổng', j:'預金残高証明書 / 奨学金給付に関する証明書', d:'Giấy học bổng phải ghi số tiền và thời gian nhận.'}, {t:s6 + '. Giấy khác cho thấy đủ tiền nuôi bạn, nếu có', j:'生活費用を支弁できることを証するもの'}] : [
+    a.nchu === 'chu' ? {t:s6 + '. Bản sao giấy phép kinh doanh hoặc giấy tương tự', j:'営業許可書の写し等', d:'Giấy cho biết người đó làm nghề gì.'} : {t:s6 + '. Giấy chứng nhận đang làm việc', j:'在職証明書', d:'Xin ở công ty.'},
+    {t:s6 + '. Giấy thuế cư trú, có tổng thu nhập 1 năm', j:'住民税の課税（非課税）証明書', d:NOI + ' Nếu nơi đó không cấp được vì mới sang Nhật hoặc mới chuyển nhà, bạn hỏi Cục Xuất nhập cảnh gần nhất.'},
+    {t:s6 + '. Giấy chứng nhận đã nộp thuế cư trú', j:'住民税の納税証明書', d:'Xin cùng chỗ. Nếu một tờ ghi đủ cả thu nhập và tình trạng nộp thuế thì chỉ cần tờ đó.'}])];
 const LVH = 'https://www.hellowork.mhlw.go.jp/insurance/insurance_procedure.html', LTN = 'https://www.check-roudou.mhlw.go.jp/qa/roudousya/kaiko/q9.html';
 const canco = a => { const be = tuoi(a.sinh) < 1, them2 = [];
   if (a.nghi === 'roi') them2.push(a.giaynghi === 'co' ? {t:'Giấy nghỉ việc của bạn', j:'退職証明書 / 離職票', d:'Có ghi ngày nghỉ việc.'} : {t:'Giấy nghỉ việc của bạn', j:'退職証明書 / 離職票', d:`Công ty phải cấp 退職証明書 khi bạn yêu cầu. Không cấp thì hỏi 労働基準監督署. ${link(LTN, 'Bộ Lao động')} Còn 離職票 mà công ty không đưa thì hỏi Hello Work quản lý nơi bạn ở. ${link(LVH, 'Hello Work')}`});
@@ -166,6 +166,8 @@ const dung = a => {
   if (a.visac === '短期滞在') return 'Từ visa ngắn hạn, luật chỉ cho đổi khi có lý do đặc biệt bất khả kháng (入管法 điều 20 khoản 3). Web không làm trường hợp này. Bạn gọi 0570-013904 hỏi trước khi chuẩn bị giấy.';
   return null; };
 
+/* Bảng visa và giấy của người nuôi, dùng lại ở tt-sinhcon.js */
+window.TT.C.GD = {V1, V2, nvisa, KHONGLUONG, nuoi};
 them({id:'doi-gia-dinh', ten:'Đổi sang visa gia đình', jp:'在留資格変更（家族滞在）', nhom:'Visa', kiemtra:KT, tu:/(visa|doi|chuyen|tu cach).*(gia dinh|phu thuoc)|kazoku|家族滞在/,
   mo:'Dành cho người đang ở Nhật, muốn đổi sang visa gia đình theo vợ, chồng hoặc bố mẹ. Tôi hỏi từng câu để lập danh sách giấy và điền đơn. Câu nào chưa biết thì bấm Bỏ qua, điền sau.',
   hoi, dung, giay, canco, luuy, tom, hoidap, han:a => a.het || '',

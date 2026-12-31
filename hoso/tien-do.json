@@ -1,5 +1,39 @@
 [
  {
+  "id": "khai-sinh-ho-chieu",
+  "ten": "Khai sinh và hộ chiếu Việt Nam cho con",
+  "jp": "出生登録・旅券申請",
+  "buoc": [
+   {
+    "n": 2,
+    "luc": "2026-12-31T20:12",
+    "ghi": ""
+   },
+   {
+    "n": 3,
+    "luc": "2026-12-31T20:12",
+    "ghi": "Đối chiếu trang Đại sứ quán, Tổng lãnh sự quán Osaka và Fukuoka"
+   }
+  ]
+ },
+ {
+  "id": "visa-con-sinh",
+  "ten": "Xin visa cho con sinh tại Nhật",
+  "jp": "在留資格取得許可申請",
+  "buoc": [
+   {
+    "n": 2,
+    "luc": "2026-12-31T20:12",
+    "ghi": ""
+   },
+   {
+    "n": 3,
+    "luc": "2026-12-31T20:12",
+    "ghi": "Đủ danh sách giấy, hạn nộp, mẫu đơn theo trang Cục Xuất nhập cảnh"
+   }
+  ]
+ },
+ {
   "id": "myayi6d6",
   "ten": "Đổi sang visa gia đình",
   "jp": "在留資格変更許可申請（家族滞在）",
