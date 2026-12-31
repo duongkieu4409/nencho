@@ -104,12 +104,10 @@ function phan2(a){
   return c;
 }
 const congty1 = a => [{x:148, w:280, y:142, t:a.ten}, {x:148, w:256, y:319, t:a.cty}, {x:220, w:280, y:350, t:a.cn}, {x:172, w:352, y:531, t:a.ctydc}, {x:652, w:208, y:531, t:a.ctydt}];
-const lePhi = a => [{x:660, w:188, y:1219, t:a.ten, s:9}, {o:[253, 843, 11, 11]}];
 const giay = a => { const f = D + 'koshin.pdf'; return [
   {id:'don-gia-han-visa', ten:'Đơn xin gia hạn visa', trang:[{file:f, so:1, anh:D + 'koshin-1.jpg', k:K2, o:koshin1({...a, visa:'介護'})}, {file:f, so:3, anh:D + 'koshin-2.jpg', k:K1, o:phan2(a)}]},
   {id:'phan-don-cua-cong-ty', ten:'Phần đơn của công ty', trang:[{file:f, so:4, anh:D + 'koshin-ct1.jpg', k:K2, o:congty1(a)}, {file:f, so:5}, {file:f, so:6}, {file:f, so:7}]},
   {id:'to-khai-nguoi-dai-dien', ten:'Tờ khai về người đại diện công ty', trang:[{file:D + 'daihyo.pdf', so:1}]},
-  {id:'to-nop-le-phi', ten:'Tờ nộp lệ phí', trang:[{file:D + 'tesuryo.pdf', so:1, anh:D + 'tesuryo.jpg', k:K2, o:lePhi(a)}]},
 ]; };
 
 /* ---------- Danh sách giấy ---------- */
@@ -128,8 +126,7 @@ const canco = a => {
   return [
     {ten:'Web đã điền sẵn, bạn in và ký', web:true, ds:[{f:'don-gia-han-visa', t:'Đơn xin gia hạn visa', j:'在留期間更新許可申請書', d:'2 trang phần của bạn. Ký tên và ghi ngày ở cuối trang 2. In một mặt, khổ A4.'}]},
     {ten:'Bạn chuẩn bị', ds:[{t:'Ảnh cao 4 cm, rộng 3 cm', j:'写真', d:'Chụp trong 6 tháng gần đây, không đội mũ, nền trơn. Ghi tên ở mặt sau rồi dán vào đơn.', l:ISA + 'applications/status/photo_info_00002.html', lt:'Quy cách'}, {t:'Hộ chiếu và thẻ cư trú', j:'パスポート・在留カード', d:'Mang bản gốc để xuất trình.'}, ...THUE[a.thue || 'x']]},
-    {ten:'Nhờ công ty chuẩn bị', ds:ct},
-    {ten:'Khi được cấp phép', ds:[{f:'to-nop-le-phi', t:'Tờ nộp lệ phí', j:'手数料納付書', d:'Chỉ dùng khi nộp hồ sơ ở quầy. Dán tem 収入印紙, để trống số tiền và ngày đến lúc biết được cấp mấy năm.'}]}];
+    {ten:'Nhờ công ty chuẩn bị', ds:ct}];
 };
 const PHI = '1 năm 33.000円, 3 năm 64.000円, 5 năm 75.000円. Loại 3 tháng 10.000円.';
 const PHIOL = '1 năm 27.000円, 3 năm 56.000円, 5 năm 65.000円. Loại 3 tháng 10.000円. Cộng phí thanh toán 330円 hoặc 550円.';
