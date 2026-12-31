@@ -7,6 +7,12 @@ Bộ máy chat nằm ở `tt.js`, giữ chung cho mọi thủ tục. Mẫu để
 
 Người dùng dán hướng dẫn ở tab Thêm thủ tục. Web tìm trang chính thức, tải mẫu đơn về máy họ và soạn một tin nhắn để họ dán cho Claude. Link trong tin nhắn chỉ là điểm bắt đầu, phải tự tìm thêm giấy còn thiếu.
 
+## Ghi tiến độ
+
+Web hiện phần trăm theo 6 bước: web tìm mẫu đơn, Claude nhận việc, đối chiếu trang chính thức, làm câu hỏi và điền đơn, chạy thử và xem PDF, đăng lên web.
+Ngay khi nhận tin nhắn, ghi bước 2 với mã trong dòng "Mã tiến độ", rồi commit và push. Xong bước nào ghi bước đó, chưa xong thì không ghi. Cần hỏi người dùng thì dùng `--hoi`. Cách gọi nằm ở đầu file `ghi-tien-do.py`.
+`tien-do.json` là file công khai, không ghi thông tin cá nhân.
+
 ## Thứ tự làm
 
 1. Mở trang chính thức của cơ quan nhận hồ sơ (moj.go.jp/isa, nta.go.jp, nenkin.go.jp, trang của thành phố). Không lấy danh sách giấy từ blog hay từ AI. Prompt của người dùng chỉ là gợi ý, phải đối chiếu lại.

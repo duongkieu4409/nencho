@@ -8,7 +8,7 @@ const nm = s => String(s || '').normalize('NFKC').toLowerCase().normalize('NFD')
 try { const t = (localStorage.getItem('bhs-theme') || '').replace(/"/g, ''); if (t) document.body.dataset.t = t; } catch(e){}
 let L = []; try { L = JSON.parse(localStorage.getItem('tt-them')) || []; } catch(e){}
 const luu = () => { try { localStorage.setItem('tt-them', JSON.stringify(L)); } catch(e){ loi = 'Máy không lưu được danh sách (bộ nhớ trình duyệt đầy hoặc đang ở chế độ riêng tư).'; } };
-let loi = '', nhap = '', ban = null, mo = L[0] ? L[0].id : null;
+let loi = '', nhap = '', ban = null, mo = null;
 
 /* ---------- Gợi ý: trang chính thức đã mở thử ngày 27/12/2026 ---------- */
 const ISA = 'https://www.moj.go.jp/isa/applications/', FILE = 'https://www.moj.go.jp/isa/content/', HT = 'https://www.moj.go.jp/ONLINE/FAMILYREGISTER/';
@@ -98,9 +98,11 @@ async function lam(t){
       if (r) try { await kho('readwrite', s => s.put(new Blob([r.buf], {type:r.type}), y.id + '|' + f.u)); e.co = r.buf.length; } catch(err){ e.day = 1; }
       y.file.push(e); bao(`Đang tải mẫu đơn ${++xong}/${ds.length}…`); } };
   await Promise.all([chay(), chay(), chay(), chay()]);
-  y.file.sort((a, b) => a.i - b.i); L.unshift(y); mo = y.id; luu(); return y;
+  y.file.sort((a, b) => a.i - b.i); L.unshift(y); luu(); return y;
 }
 const tin = y => `Thêm thủ tục mới vào web Giấy Tờ Thủ Tục Ở Nhật (repo duongkieu4409/nencho, đọc hoso/THEM-THU-TUC.md trước, làm đúng mẫu tt-thamthan.js).
+
+Mã tiến độ: ${y.id} (${y.ten})
 
 HƯỚNG DẪN CỦA TÔI
 ${y.dan}
@@ -115,7 +117,8 @@ CẦN LÀM
 1. Đối chiếu với trang chính thức. Tìm thêm giấy tờ, mẫu đơn còn thiếu và tải về repo.
 2. Chat hỏi từng câu, tự điền mọi ô đã hỏi, để trống chữ ký, ngày ký, chỗ dán ảnh.
 3. Có danh sách giấy theo từng trường hợp, nơi nộp, lệ phí, thời gian xét, link nguồn.
-4. Gửi tôi xem bản nháp và những chỗ chưa chắc trước khi đăng.`;
+4. Xong bước nào thì ghi tiến độ lên web bước đó (ghi-tien-do.py, dùng mã ở trên).
+5. Gửi tôi xem bản nháp và những chỗ chưa chắc trước khi đăng.`;
 
 /* ---------- .zip không nén ---------- */
 const CRC = Array.from({length:256}, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -133,36 +136,58 @@ const tenFile = (y, f) => `${String(y.file.indexOf(f) + 1).padStart(2, '0')} ${s
 
 /* ---------- Vẽ ---------- */
 const kb = n => n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1000)) + ' KB';
-function vY(y){
-  const co = y.file.filter(f => f.co), m = y.id === mo;
-  return `<section class="card hy"><button type="button" class="hyh" data-mo="${y.id}" aria-expanded="${m}"><b>${esc(y.ten)}</b><small>${co.length ? `Đã tải ${co.length} file, chờ Claude làm` : 'Chưa có file, chờ Claude tìm thêm'} · ${y.luc.split('-').reverse().join('/')}</small></button>
-  ${!m ? '' : `<div class="tdl"><div><b>Gửi cho Claude làm thủ tục này</b><small>Chép tin nhắn soạn sẵn rồi dán vào cuộc chat với Claude</small></div><button type="button" data-chep="${y.id}">Chép tin nhắn</button></div>
-  ${y.trang.length ? `<h3>Trang chính thức</h3><ul class="hl">${y.trang.map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)} ↗</a></li>`).join('')}</ul>` : ''}
+const T = window.TienDo;
+function vDong(x){ /* một dòng nói đang ở đâu */
+  if (x.loai === 'xong') return ['Đã có trong tab Thủ Tục Ở Nhật', x.b[6].luc ? 'Xong ' + T.luc(x.b[6].luc) : ''];
+  if (x.n === 1){ const k = x.y.file.filter(f => f.co).length; return [`${k ? `Web đã tải ${k} file.` : 'Web chưa thấy mẫu đơn nào.'} Chưa gửi cho Claude.`, x.y.chep ? `Đã chép tin nhắn ${T.luc(x.y.chep)}. Bạn nhớ dán vào cuộc chat với Claude` : 'Bạn chép tin nhắn rồi dán vào cuộc chat với Claude']; }
+  return [`Bước ${x.n + 1}/6: ${T.BUOC[x.n].charAt(0).toLowerCase() + T.BUOC[x.n].slice(1)}`, x.hoi ? 'Claude đang chờ bạn trả lời' : x.b[x.n].luc ? 'Cập nhật lúc ' + T.luc(x.b[x.n].luc) : ''];
+}
+const vBuoc = x => `<ol class="bcs">${T.BUOC.map((t, i) => { const n = i + 1, xong = n <= x.n, dang = n === x.n + 1 && x.n > 1, b = x.b[n] || {}, g = xong ? [b.ghi, n > 1 && T.luc(b.luc)].filter(Boolean).join(' · ') : dang && x.b[x.n].luc ? 'Đang làm, bắt đầu lúc ' + T.luc(x.b[x.n].luc) : n === 2 && x.n === 1 ? 'Chờ bạn gửi tin nhắn' : ''; return `<li class="${xong ? 'x' : dang ? 'n' : 'c'}"${dang ? ' aria-current="step"' : ''}><s aria-hidden="true">${xong ? '✓' : n}</s><div><b>${t}</b>${g ? `<small>${esc(g)}</small>` : ''}</div></li>`; }).join('')}</ol>`;
+function vY(x){
+  const y = x.y, m = x.id === mo, [d1, d2] = vDong(x), co = y ? y.file.filter(f => f.co) : [];
+  const chinh = x.loai === 'xong' ? (x.tt ? `<a class="pnut" href="thu-tuc.html#tt=${encodeURIComponent(x.tt)}">Mở thủ tục này</a>` : '') : x.n === 1 ? `<button type="button" class="pnut chinh" data-chep="${esc(x.id)}">Chép tin nhắn gửi Claude</button>` : '';
+  return `<section class="card hy ${x.loai}" id="y-${esc(x.id)}"><div class="pd"><div><h3 class="pt">${esc(x.ten)}</h3>${x.jp ? `<p class="jp">${esc(x.jp)}</p>` : ''}</div><b class="ppt">${x.pt}%</b></div>${T.thanh(x)}<p class="ps">${esc(d1)}${d2 ? `<small>${esc(d2)}</small>` : ''}</p>${chinh}
+  ${x.hoi ? `<div class="phoi"><b>Claude cần bạn trả lời</b><p>${esc(x.hoi)}</p><button type="button" class="pnut chinh" data-traloi="${esc(x.id)}">Chép câu hỏi để trả lời</button></div>` : ''}
+  <button type="button" class="pnut" data-mo="${esc(x.id)}" aria-expanded="${m}">${m ? 'Thu gọn' : 'Xem từng bước'}</button>
+  ${m ? vBuoc(x) + (y ? vGiay(y, co) : '') : ''}</section>`;
+}
+function vGiay(y, co){
+  return `${y.trang.length ? `<h3>Trang chính thức</h3><ul class="hl">${y.trang.map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)} ↗</a></li>`).join('')}</ul>` : ''}
   <h3>Giấy tờ đã tải</h3>${co.length ? co.map(f => `<div class="ti"><label><b class="jp">${esc(f.t)}</b><small>${f.duoi.toUpperCase()}, ${kb(f.co)}</small></label><span class="tk">${f.duoi === 'pdf' ? `<button type="button" data-xem="${y.file.indexOf(f)}" data-y="${y.id}">Xem</button>` : ''}<button type="button" data-tai="${y.file.indexOf(f)}" data-y="${y.id}">Tải</button></span></div>`).join('') : '<p class="small">Web chưa thấy file nào trên các trang này. Claude sẽ tìm tiếp khi nhận tin nhắn.</p>'}
   ${y.file.filter(f => !f.co).map(f => `<p class="small">Chưa tải được: <a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.t)} ↗</a></p>`).join('')}
   ${y.hong.length ? `<div class="tnote">Web không tự mở được ${y.hong.length} link, vì không phải trang cơ quan nhà nước hoặc trang chặn tải tự động. Link vẫn nằm trong tin nhắn gửi Claude: ${y.hong.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, '').slice(0, 45))} ↗</a>`).join(', ')}</div>` : ''}
-  <div class="tc">${co.length ? `<button type="button" data-zip="${y.id}">Tải tất cả (.zip)</button>` : ''}<button type="button" data-lai="${y.id}">Sửa và tìm lại</button><button type="button" class="mo" data-xoa="${y.id}">Xoá</button></div>`}</section>`;
+  <div class="tc">${co.length ? `<button type="button" data-zip="${y.id}">Tải tất cả (.zip)</button>` : ''}<button type="button" data-lai="${y.id}">Sửa và tìm lại</button><button type="button" class="mo" data-xoa="${y.id}">Xoá</button></div>`;
+}
+function vTienDo(){
+  const ds = T.gop(), dem = k => ds.filter(x => x.loai === k).length; if (!ds.length) return '';
+  return `<h1 class="hh">Tiến độ thủ tục</h1><div class="ptq"><div><b>${dem('lam')}</b>Đang làm</div><div><b>${dem('cho')}</b>Chờ bạn</div><div><b>${dem('xong')}</b>Đã xong</div></div>
+  ${T.hong ? '<div class="tnote" role="status">Chưa tải được tiến độ mới từ Claude. Bạn kiểm tra mạng rồi mở lại trang.</div>' : ''}${ds.map(vY).join('')}`;
 }
 function ve(){
-  $('#app').innerHTML = `<section class="card"><h1 class="hh">Thêm thủ tục</h1><p class="lead">Dán hướng dẫn, link hoặc chỉ gõ tên thủ tục. Web tự tìm trang chính thức và tải sẵn mẫu đơn. Sau đó bạn gửi cho Claude để làm thành thủ tục trong tab Thủ Tục Ở Nhật.</p>
+  T.so(); const tren = vTienDo(), H = tren ? 'h2' : 'h1';
+  $('#app').innerHTML = `${tren}<section class="card"><${H} class="hh">Thêm thủ tục${tren ? ' mới' : ''}</${H}><p class="lead">Dán hướng dẫn, link hoặc chỉ gõ tên thủ tục. Web tự tìm trang chính thức và tải sẵn mẫu đơn. Sau đó bạn gửi cho Claude để làm thành thủ tục trong tab Thủ Tục Ở Nhật.</p>
     <form id="fd"><label for="dan">Hướng dẫn của bạn</label><textarea id="dan" class="inp" rows="8" placeholder="Ví dụ:\nTên thủ tục: Xin visa vĩnh trú (永住許可申請)\nTrường hợp của tôi: ở Nhật 10 năm, visa kỹ sư\nhttps://www.moj.go.jp/isa/applications/procedures/16-4.html">${esc(nhap)}</textarea>
     <p class="small">Ghi thêm tên tiếng Nhật của giấy tờ thì tìm đúng hơn. Đừng dán họ tên, số hộ chiếu hay số thẻ. Khi tìm, web chỉ gửi link và tên giấy tờ.</p>
     <div class="hb"><button class="btn pri"${ban ? ' disabled' : ''}>Tìm và tải giấy tờ</button><span id="bao" role="status">${esc(ban || '')}</span></div>${loi ? `<div class="tnote" role="alert">${esc(loi)}</div>` : ''}</form></section>
-  ${L.length ? `<h2 class="h2">Đang chờ làm (${L.length})</h2>${L.map(vY).join('')}` : ''}
   <h2 class="h2">Gợi ý nên thêm</h2>${GOI.map(([g, ds]) => `<h3 class="tnhom">${g}</h3><div class="hg">${ds.map(x => `<button type="button" data-g="${TAT.indexOf(x)}"><b>${esc(x.ten)}</b><span class="jp">${esc(x.jp)}</span><small>${esc(x.vi)}</small></button>`).join('')}</div>`).join('')}`;
+}
+async function chep(b, t){
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Đã chép, giờ dán cho Claude'; }
+  catch(err){ const n = b.nextElementSibling; if (!n || !n.matches('textarea')) b.insertAdjacentHTML('afterend', `<textarea class="tpr" rows="10" readonly aria-label="Tin nhắn để chép">${esc(t)}</textarea>`); b.textContent = 'Chép ở ô dưới'; }
 }
 const cua = id => L.find(y => y.id === id);
 document.addEventListener('input', e => { if (e.target.id === 'dan') nhap = e.target.value; });
 document.addEventListener('submit', async e => { e.preventDefault(); if (ban) return; const t = nhap.trim(); if (t.length < 3){ loi = 'Bạn dán hướng dẫn hoặc gõ tên thủ tục trước nhé.'; return ve(); }
   loi = ''; ban = 'Đang tìm…'; ve();
-  try { await lam(t); nhap = ''; } catch(err){ console.error(err); loi = 'Chưa tìm được lúc này. Bạn kiểm tra mạng rồi bấm lại nhé, nội dung đã dán vẫn còn.'; }
-  ban = null; ve(); const k = $('.hy'); if (k && !loi) k.scrollIntoView({block:'start', behavior:'smooth'}); });
+  try { const y = await lam(t); mo = y.id; nhap = ''; } catch(err){ console.error(err); loi = 'Chưa tìm được lúc này. Bạn kiểm tra mạng rồi bấm lại nhé, nội dung đã dán vẫn còn.'; }
+  ban = null; ve(); const k = mo && document.getElementById('y-' + mo); if (k && !loi) k.scrollIntoView({block:'start', behavior:'smooth'}); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.g != null){ nhap = mauDan(TAT[+d.g]); loi = ''; ve(); const a = $('#dan'); a.scrollIntoView({block:'center'}); a.focus({preventScroll:true}); return; }
   if (d.mo){ mo = mo === d.mo ? null : d.mo; return ve(); }
-  if (d.chep){ const t = tin(cua(d.chep)); try { await navigator.clipboard.writeText(t); b.textContent = 'Đã chép'; } catch(err){ if (!b.parentNode.nextElementSibling.matches('textarea')) b.parentNode.insertAdjacentHTML('afterend', `<textarea class="tpr" rows="10" readonly>${esc(t)}</textarea>`); b.textContent = 'Chép ở ô dưới'; } return; }
-  if (d.lai){ nhap = cua(d.lai).dan; ve(); $('#dan').focus(); return scrollTo(0, 0); }
+  if (d.chep){ const y = cua(d.chep); await chep(b, tin(y)); const n = new Date(); y.chep = new Date(n - n.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); luu(); return; }
+  if (d.lai){ nhap = cua(d.lai).dan; ve(); const a = $('#dan'); a.scrollIntoView({block:'center'}); a.focus({preventScroll:true}); return; }
+  if (d.traloi){ const x = T.gop().find(x => x.id === d.traloi); return chep(b, `Trả lời câu hỏi về thủ tục "${x.ten}" (mã ${x.id})\nCâu hỏi: ${x.hoi}\nTrả lời: `); }
   if (d.xoa){ const y = cua(d.xoa); if (!confirm(`Xoá "${y.ten}" và các file đã tải trên máy này?`)) return; L = L.filter(x => x !== y); luu(); ve(); for (const f of y.file) if (f.co) kho('readwrite', s => s.delete(y.id + '|' + f.u)).catch(() => {}); return; }
   if (d.xem != null || d.tai != null){ const y = cua(d.y), f = y.file[+(d.xem != null ? d.xem : d.tai)], w = d.xem != null ? window.open('', '_blank') : null, bl = await kho('readonly', s => s.get(y.id + '|' + f.u)).catch(() => null);
     if (!bl){ if (w) w.location.href = f.u; else window.open(f.u, '_blank', 'noopener'); return; } if (w){ const u = URL.createObjectURL(bl); w.location.href = u; setTimeout(() => URL.revokeObjectURL(u), 60000); } else taiVe(bl, tenFile(y, f)); return; }
@@ -170,5 +195,9 @@ document.addEventListener('click', async e => {
     if (!fs.length){ b.textContent = 'File đã mất, bấm Sửa và tìm lại'; return; } taiVe(zip(fs), sach(y.ten) + '.zip'); }
 });
 const h = new URLSearchParams(location.hash.slice(1)).get('ten'); if (h){ nhap = `Tên thủ tục: ${h}`; history.replaceState(null, '', location.pathname); }
+const hm = new URLSearchParams(location.hash.slice(1)).get('m'); if (hm){ mo = hm; history.replaceState(null, '', location.pathname); }
 ve();
+const moi = async () => { await T.nap(); if (!ban && document.activeElement !== $('#dan')) ve(); };
+moi().then(() => { const k = hm && document.getElementById('y-' + hm); if (k) k.scrollIntoView(); if (h) $('#dan').scrollIntoView({block:'center'}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) moi(); });
 })();

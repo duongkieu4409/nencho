@@ -134,11 +134,16 @@ const bot = h => `<div class="tm">${h}</div>`, nguoi = (h, x) => `<div class="tm
 const nut = (l, at) => `<div class="tc">${l.map((o, i) => `<button type="button" ${at(o, i)}>${esc(o[1] || o.ten)}</button>`).join('')}</div>`;
 const chuyen = l => l.map(([k, x]) => k === 'u' ? nguoi(esc(x)) : k === 'b' ? bot(x) : k === 'chon' ? nut(x, o => `data-tt="${o.id}"`)
   : bot(`Web chưa có thủ tục <b>${esc(x)}</b>, nên tôi không đoán giấy tờ.`) + bot('Trong lúc chờ, bạn hỏi Trung tâm thông tin cư trú (0570-013904, có tiếng Việt) hoặc xem trang của Cục Xuất nhập cảnh Nhật.') + `<div class="tc"><a href="https://www.moj.go.jp/isa/applications/index.html" target="_blank" rel="noopener">Trang chính thức ↗</a><a href="them.html#ten=${encodeURIComponent(x)}">Thêm thủ tục này</a></div>`).join('');
+/* thủ tục đang làm, lấy từ tien-do.js */
+function vDang(){
+  const T = window.TienDo, ds = T ? T.gop().filter(x => x.loai !== 'xong') : []; if (!ds.length) return '';
+  return '<div class="tnhom">Đang làm</div>' + ds.map(x => `<a class="pdang ${x.loai}" href="them.html#m=${encodeURIComponent(x.id)}"><span class="pd"><b>${esc(x.ten)}</b><b class="ppt">${x.pt}%</b></span>${T.thanh(x)}${x.n === 1 ? '<small>Chưa gửi cho Claude</small>' : x.hoi ? '<small>Claude đang chờ bạn trả lời</small>' : ''}</a>`).join('');
+}
 function vChao(){
   const nh = [...new Set(TTS.map(x => x.nhom))];
   return bot('Chào bạn. Bạn muốn làm thủ tục gì? Bấm một gợi ý hoặc nhắn tin, ví dụ "đón mẹ vợ sang chăm cháu".')
-    + nh.map(g => `<div class="tnhom">${esc(g)}</div>` + nut(TTS.filter(x => x.nhom === g), o => `data-tt="${o.id}"`)).join('')
-    + '<div class="tnhom">Chưa có thủ tục bạn cần?</div><div class="tc"><a class="mo" href="them.html">Thêm thủ tục mới</a></div>' + chuyen(chao);
+    + '<div class="tnhom">Dùng được ngay</div>' + nh.map(g => (nh.length > 1 ? `<div class="tnhom">${esc(g)}</div>` : '') + nut(TTS.filter(x => x.nhom === g), o => `data-tt="${o.id}"`)).join('')
+    + vDang() + '<div class="tnhom">Chưa có thủ tục bạn cần?</div><div class="tc"><a class="mo" href="them.html">Thêm thủ tục mới</a></div>' + chuyen(chao);
 }
 function vBang(q){
   const rs = (cur.nhap && cur.nhap[q.id]) || [{}];
@@ -191,7 +196,7 @@ function veHet(){
   o.placeholder = !q ? 'Nhắn tin…' : q.kieu === 'bang' ? 'Điền vào các ô ở trên' : q.vd ? `Ví dụ: ${q.vd}` : 'Nhắn tin…';
   o.inputMode = q && (q.kieu === 'dt') ? 'tel' : 'text';
 }
-function xuong(){ requestAnimationFrame(() => { const c = cur && (hienTai(cur) ? $('#cau') : tam.length ? null : $('.tkq')); if (c && !hienTai(cur)) c.previousElementSibling.scrollIntoView({block:'start'}); else scrollTo(0, document.documentElement.scrollHeight); if (matchMedia('(pointer:fine)').matches) $('#o').focus({preventScroll:true}); }); }
+function xuong(){ requestAnimationFrame(() => { if (!cur && !chao.length) return scrollTo(0, 0); const c = cur && (hienTai(cur) ? $('#cau') : tam.length ? null : $('.tkq')); if (c && !hienTai(cur)) c.previousElementSibling.scrollIntoView({block:'start'}); else scrollTo(0, document.documentElement.scrollHeight); if (matchMedia('(pointer:fine)').matches) $('#o').focus({preventScroll:true}); }); }
 
 /* ---------- Vẽ chữ đen lên tờ khai ----------
    Ô (đơn vị theo pg.k): {x, y, w, t} chữ, y là đường kẻ dưới; {o:[x, y, rx, ry]} khoanh tròn; {v:[x, y]} dấu tích. */
@@ -291,6 +296,7 @@ document.addEventListener('click', e => {
 $('#f').addEventListener('submit', e => { e.preventDefault(); const o = $('#o'), t = o.value; o.value = ''; gui(t); if (nhapLoi) o.value = t; });
 window.TT = {DOC, FJ, goi, nm, ngayVN, hom, luiThang, esc,
   them(x){ TTS.push(x); x.hoi.forEach(q => { TEN[q.id] = TEN[q.id] || (typeof q.nhan === 'string' ? q.nhan.toLowerCase() : q.id); }); },
-  mo(){ const h = new URLSearchParams(location.hash.slice(1)).get('tt'); if (h && TTS.some(x => x.id === h)){ history.replaceState(null, '', location.pathname); batDau(h, {}); } else veHet(); }};
+  mo(){ const h = new URLSearchParams(location.hash.slice(1)).get('tt'); if (h && TTS.some(x => x.id === h)){ history.replaceState(null, '', location.pathname); batDau(h, {}); } else veHet();
+    if (window.TienDo) TienDo.nap().then(() => { if (!cur) veHet(); }); }};
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(() => {});
 })();
