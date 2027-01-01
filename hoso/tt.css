@@ -111,3 +111,21 @@
 .tsm input:invalid{border-color:var(--warn)}
 .tsm textarea{resize:vertical}.tc button:disabled{opacity:.45;cursor:default}
 .tw textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* Gửi ảnh để tự điền */
+#f #anh{flex:none;width:48px;padding:0}
+.ta{width:min(760px,100%);max-width:100%;max-height:min(92dvh,100%);margin:auto;padding:0;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);overflow:hidden}
+.ta[open]{display:flex;flex-direction:column}.ta::backdrop{background:rgba(0,0,0,.7)}
+.tah{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);font-size:17px}
+.tab{overflow:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px}.tab>*{flex:none}.tab p{margin:0}
+.taz{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.taz .btn{width:100%;min-height:48px}
+.taa{display:flex;gap:8px;overflow-x:auto}.taa img{height:84px;border-radius:10px;border:1px solid var(--line)}
+.tan{background:var(--sunken);border-radius:14px;padding:12px 14px}.tan small{display:block;color:var(--ink-3)}
+.taf{position:absolute;width:1px;height:1px;opacity:0}.ta label.btn{position:relative}.ta label.btn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.tat{display:block;font-size:14px;color:var(--ink-2)}
+.tat select,.tat input,.ta textarea{display:block;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line-2,rgba(242,240,234,.24));background:var(--sunken);padding:0 12px;font:inherit;font-size:16px;margin-top:4px;color:var(--ink)}
+.ta textarea{padding:10px 12px;margin-bottom:10px}.tat option{color:#111;background:#fff}
+.tab .tnote{margin:0}.tab .tb fieldset{margin:0}.tae{display:block;color:var(--warn);font-size:13px}.tb [aria-invalid=true]{border-color:var(--warn)}
+.ta summary{cursor:pointer;min-height:32px;font-weight:600}.ta .tpr{white-space:pre-wrap;font-size:13px;margin:0}
+.ta button:focus-visible,.ta a:focus-visible,.ta input:focus-visible,.ta select:focus-visible,.ta textarea:focus-visible,.ta summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (max-width:800px){.ta{width:100%;max-height:96dvh;margin:auto 0 0;border-radius:20px 20px 0 0}}

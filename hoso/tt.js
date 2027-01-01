@@ -376,7 +376,22 @@ document.addEventListener('click', e => {
   if (d.bd){ const r = docBang().filter(x => Object.values(x).some(Boolean)); for (const x of r) for (const c of q.cot){ if (c.can && !x[c.id]){ nhapLoi = `Còn thiếu: ${c.ten}.`; return veHet(); } if (c.doc && x[c.id]){ const k = c.doc(x[c.id]); if (k.loi){ nhapLoi = `${c.ten}: ${k.loi}`; return veHet(); } x[c.id] = k.v; } } giuBang(r.length ? r : [{}]); return tra(q, r.length ? r : ''); }
 });
 $('#f').addEventListener('submit', e => { e.preventDefault(); const o = $('#o'), t = o.value; o.value = ''; gui(t); if (nhapLoi) o.value = t; });
-window.TT = {DOC, FJ, FV, giup, goi, nm, ngayVN, hom, luiThang, esc,
+/* Cho tt-anh.js: điền nhiều câu trả lời một lúc. Giá trị nào câu hỏi không nhận thì bỏ, web sẽ hỏi lại câu đó. */
+const ANH = {cur:() => cur, ds:() => TTS.filter(x => !x.an), dien(id, v){
+  const t = TTS.find(x => x.id === id), a = {}, hong = []; if (!cur || cur.tt !== id) batDau(id, {}); const s = cur;
+  const mot = (q, x) => { if (!q.chon) return (DOC[q.kieu || 'chu'] || DOC.chu)(x); const o = q.chon.find(c => c[0] === x || c[1] === x) || q.chon.find(c => c[2] && c[2].test(nm(x))) || (x === '技術・人文知識・国際業務' && q.chon.find(c => c[1].includes('技人国'))); return o ? {v:o[0]} : q.khac ? {v:x} : {loi:1}; };
+  const nhanV = {...s.a};
+  for (const q of t.hoi){ if (!(q.id in v) || q.id in a) continue; let r;
+    if (q.kieu === 'bang'){ const l = v[q.id].map(d => { const o = {}; q.cot.forEach(c => { const k = d[c.id]; if (k) o[c.id] = c.doc ? c.doc(k).v || '' : k; }); return o; }).filter(o => q.cot.every(c => !c.can || o[c.id])); r = l.length ? {v:(q.id === 'ls' ? [...(Array.isArray(s.a.ls) ? s.a.ls : Array.isArray(P.ls) ? P.ls : []).filter(o => !/社/.test(o.gi || '')), ...l].sort((x, y) => x.tu < y.tu ? -1 : x.tu > y.tu ? 1 : 0) : l).slice(0, q.max || 10)} : {loi:1}; }
+    else r = mot(q, v[q.id]);
+    if (!r.loi && q.xem && q.xem(r.v, {...nhanV, ...a})) r = {loi:1};
+    if (r.loi) hong.push(q); else a[q.id] = r.v; }
+  for (const k in a){ s.a[k] = a[k]; delete s.tu[k]; if (t.hoi.find(q => q.id === k).chung) P[k] = a[k]; }
+  s.co = (s.co || []).filter(k => !(k in a)); s.luc = hom(); nhapLoi = ''; tam = [];
+  const ap = t.hoi.filter(q => q.id in a && (!q.khi || q.khi(s.a))), ten = [...new Set(ap.map(q => nhan(q, s)))], con = [...new Set(hong.map(q => nhan(q, s)))], ht = hienTai(s);
+  tam.push(['b', (ten.length ? `Tôi đã điền ${ten.length} mục: ${esc(ten.join(', '))}.` : 'Thủ tục này không hỏi mục nào có trong ảnh.') + (con.length ? ` Chưa dùng được: ${esc(con.join(', '))}.` : '') + (ht ? ' Còn câu dưới đây, bạn trả lời giúp tôi.' : '')]);
+  luu(); veHet(); xuong(); }};
+window.TT = {anh:ANH, DOC, FJ, FV, giup, goi, nm, ngayVN, hom, luiThang, esc,
   them(x){ x.hoi = x.hoi.map(q => ({...q})); x.goc = {ten:x.ten, mo:x.mo || '', hoi:x.hoi.map(q => q.hoi)}; TTS.push(x); x.hoi.forEach(q => { TEN[q.id] = TEN[q.id] || (typeof q.nhan === 'string' ? q.nhan.toLowerCase() : q.id); }); },
   mo(){ apSua(); const h = new URLSearchParams(location.hash.slice(1)).get('tt'); if (h && TTS.some(x => x.id === h)){ history.replaceState(null, '', location.pathname); batDau(h, {}); } else veHet();
     if (window.TienDo) TienDo.nap().then(() => { if (!cur) veHet(); }); }};

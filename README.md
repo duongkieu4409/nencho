@@ -5,6 +5,7 @@ Web tĩnh giúp người Việt làm thủ tục ở Nhật. Mọi file nằm tr
 | Tab | File | Việc làm |
 | --- | --- | --- |
 | Thủ Tục Ở Nhật | `thu-tuc.html`, `tt.js`, `tt-thamthan.js` | Chat hỏi từng câu, ra danh sách giấy, tải PDF đã điền |
+| Gửi ảnh để tự điền | `tt-anh.js`, `tt-doc.js`, `doc-anh/` | Đọc chữ trong ảnh ngay trên máy, điền theo mã câu hỏi (`ten`, `cu_ten`, `moi_ten`, `cty`, `lamviec`, `ls`...). Thủ tục mới dùng lại các mã này thì tự điền được |
 | Đón bố mẹ | `don.html`, `don.js` | Hồ sơ riêng cho 3 người, dữ liệu `don3-*` |
 | Thêm thủ tục | `them.html`, `them.js` | Dán hướng dẫn, tìm và tải mẫu đơn, soạn tin nhắn gửi Claude |
 

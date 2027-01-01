@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="stylesheet" href="hoso.css?v=1798700000">
-<link rel="stylesheet" href="tt.css?v=1798800000">
+<link rel="stylesheet" href="tt.css?v=1798880000">
 </head>
 <body data-t="1">
 <div class="wrap twr">
@@ -23,15 +23,15 @@
     <aside id="ds" aria-label="Các thủ tục đã hỏi"></aside>
     <main class="tcw">
       <div id="chat" role="log" aria-live="polite"></div>
-      <form id="f"><input id="o" name="o" aria-label="Tin nhắn" autocomplete="off" enterkeyhint="send" placeholder="Nhắn tin…"><button class="btn pri">Gửi</button></form>
+      <form id="f"><button type="button" class="btn" id="anh" aria-label="Gửi ảnh để tự điền" title="Gửi ảnh để tự điền"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h3.5L9 5h6l1.5 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.500a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.500"/></svg></button><input id="o" name="o" aria-label="Tin nhắn" autocomplete="off" enterkeyhint="send" placeholder="Nhắn tin…"><button class="btn pri">Gửi</button></form>
     </main>
   </div>
-  <p class="tn">Câu trả lời chỉ lưu trên máy này, không gửi đi đâu. Dùng máy chung thì xoá sau khi tải giấy.</p>
+  <p class="tn">Câu trả lời chỉ lưu trên máy này. Ảnh đọc ngay trên máy, chỉ gửi tới Google khi bạn bấm đọc bằng AI và đồng ý. Dùng máy chung thì xoá sau khi tải giấy.</p>
 </div>
 <script src="vendor/pdf-lib.min.js?v=1797190000"></script>
 <script src="bo-me.js?v=1797190000"></script>
 <script src="tien-do.js?v=1798700000"></script>
-<script src="tt.js?v=1798800000"></script>
+<script src="tt.js?v=1798880000"></script>
 <script src="tt-chung.js?v=1798790300"></script>
 <script src="tt-kaigo.js?v=1798790300"></script>
 <script src="tt-vinhtru.js?v=1798790300"></script>
@@ -40,5 +40,7 @@
 <script src="tt-khaisinh.js?v=1798800000"></script>
 <script src="tt-chuyenviec.js?v=1798870000"></script>
 <script src="tt-thamthan.js?v=1798700000"></script>
+<script src="tt-doc.js?v=1798880000"></script>
+<script src="tt-anh.js?v=1798880000"></script>
 </body>
 </html>
