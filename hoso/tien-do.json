@@ -1,5 +1,39 @@
 [
  {
+  "id": "chuyen-viec",
+  "ten": "Báo Cục Xuất nhập cảnh khi chuyển việc",
+  "jp": "所属機関に関する届出",
+  "buoc": [
+   {
+    "n": 2,
+    "luc": "2027-01-01T21:50",
+    "ghi": ""
+   },
+   {
+    "n": 3,
+    "luc": "2027-01-01T21:50",
+    "ghi": ""
+   },
+   {
+    "n": 4,
+    "luc": "2027-01-01T21:50",
+    "ghi": ""
+   },
+   {
+    "n": 5,
+    "luc": "2027-01-01T21:50",
+    "ghi": ""
+   },
+   {
+    "n": 6,
+    "luc": "2027-01-01T21:50",
+    "ghi": ""
+   }
+  ],
+  "tt": "chuyen-viec",
+  "hoi": ""
+ },
+ {
   "id": "khai-sinh-ho-chieu",
   "ten": "Khai sinh và hộ chiếu Việt Nam cho con",
   "jp": "出生登録・旅券申請",
