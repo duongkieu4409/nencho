@@ -1,12 +1,12 @@
 /* Tab "Thủ tục của con": nhập thông tin bố, mẹ, bé một lần; danh sách việc sau sinh kèm giấy; tải các đơn đã điền.
-   Mọi thứ nằm trong localStorage 'tt-con' của máy này. My Number chỉ nằm trong biến MN, không lưu.
+   Mọi thứ nằm trong localStorage 'tt-con' của máy này. My Number nằm ở D.mn, cùng chỗ đó, không gửi đi đâu.
    Nguồn, xem ngày 2/1/2027: trang của thành phố Osaka (lg.jp/kodomo, shimin), 出入国在留管理庁 16-10, 協会けんぽ, 日本年金機構. Link nằm ở từng việc. */
 (() => {
 'use strict';
 const T = window.TT, {esc, DOC, ngayVN, hom} = T, {CON:{congNgay, cachNgay, khongDau}, GD, link} = T.C, CD = window.ConDon, {so, QH, kia} = CD, KHOA = 'tt-con', $ = s => document.querySelector(s);
-const TRONG = () => ({bo:{}, me:{}, be:{}, ch:{}, viec:{}, giay:{}, bo1:{}});
+const TRONG = () => ({bo:{}, me:{}, be:{}, ch:{}, viec:{}, giay:{}, bo1:{}, mn:{bo:'', me:'', be:''}});
 const docKho = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch(e){ return null; } };
-let D = {...TRONG(), ...(docKho(KHOA) || {})}, MN = {bo:'', me:'', be:''}, loi = {}, mo = {}, file = [], hong = false;
+let D = {...TRONG(), ...(docKho(KHOA) || {})}, MN = D.mn, loi = {}, mo = {}, file = [], hong = false;
 const luu = () => { try { localStorage.setItem(KHOA, JSON.stringify(D)); hong = false; } catch(e){ hong = true; } };
 const TEN = {bo:'Bố', me:'Mẹ', be:'Bé', ch:'Dùng chung'};
 
@@ -147,7 +147,7 @@ function veV(v){
 function veTai(){
   const ds = donHien(), ch = ds.filter(bat), kv = khongVisa();
   return `<div class="kds"><label class="kt2">${tickO('data-kall="1"', ch.length === ds.length, 'Chọn toàn bộ hồ sơ')}<span><b>Chọn toàn bộ hồ sơ</b><small>Bỏ tick thủ tục nào chưa cần.</small></span></label></div><div class="kds">${ds.map(d => { const t = noi(thieu(d.can())), l = d.luu && d.luu(); return `<div class="kt2">${tickO(`data-kc="${d.id}"`, bat(d), d.t)}<div><b>${esc(d.t)}</b> <span class="kjp">${d.j || ''}</span><small>${esc(d.d())}</small>${l ? `<small class="kthi">${l}</small>` : ''}${t.length ? `<small class="kthi">Còn thiếu ${esc(t.slice(0, 4).join(', '))}${t.length > 4 ? ` và ${t.length - 4} mục nữa` : ''}. <a href="#tt" data-kmo="${d.id}">Nhập thêm</a></small>` : ''}</div><div class="tc"><button type="button" class="btn sm" data-kx="${d.id}" aria-label="Xem ${esc(d.t)}">Xem</button><button type="button" class="btn sm" data-kt="${d.id}" aria-label="Tải ${esc(d.t)}">Tải</button></div></div>`; }).join('')}</div>${kv ? `<div class="kk"><b>Chưa có đơn xin thẻ ngoại kiều</b><p>${kv}</p></div>` : ''}`
-    + (ch.some(d => d.mn) ? `<div class="kk"><b>My Number</b><p>Gõ lúc tải để in vào đơn, web không lưu lại. Bỏ trống thì viết tay.</p><div class="kl1 kmn">${['bo', 'me', 'be'].filter(coNg).map(k => `<div class="ko"><label for="mn-${k}">${TEN[k]}</label><input id="mn-${k}" data-mn="${k}" value="${esc(MN[k])}" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="12 số"><small class="kl">${mnLoi(k)}</small></div>`).join('')}</div></div>` : '')
+    + (ch.some(d => d.mn) ? `<div class="kk"><b>My Number</b><p>Nhập một lần, web lưu trên máy này và in vào đơn. Bỏ trống thì viết tay.</p><div class="kl1 kmn">${['bo', 'me', 'be'].filter(coNg).map(k => `<div class="ko"><label for="mn-${k}">${TEN[k]}</label><input id="mn-${k}" data-mn="${k}" value="${esc(MN[k])}" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="12 số"><small class="kl">${mnLoi(k)}</small></div>`).join('')}</div></div>` : '')
     + `<div class="kk"><p>Chữ ký, ngày nộp và phần của bệnh viện, công ty được để trống. Bạn xem lại từng tờ trước khi in.</p><button type="button" class="btn pri kw" data-ktai="1"${ch.length ? '' : ' disabled'}>Tải ${ch.length} mục đã chọn (1 file PDF)</button><button type="button" class="btn kw" data-krieng="1"${ch.length ? '' : ' disabled'}>Tải riêng từng file</button><div id="kfile" aria-live="polite">${veFile()}</div></div>`;
 }
 const mnLoi = k => MN[k] && so(MN[k]).length !== 12 ? 'My Number gồm 12 số.' : '';
@@ -178,7 +178,7 @@ function doi(k, i, t){
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset; if (!t.closest('#kapp')) return;
   if (d.k) return doi(d.k, d.i, t.value);
-  if (d.mn){ MN[d.mn] = t.value; boFile(); return veGiu(); }
+  if (d.mn){ MN[d.mn] = t.value.trim(); boFile(); luu(); return veGiu(); }
   if (d.kv){ if (t.checked) D.viec[d.kv] = hom(); else delete D.viec[d.kv]; }
   else if (d.kg){ if (t.checked) D.giay[d.kg] = 1; else delete D.giay[d.kg]; }
   else if (d.kc) D.bo1[d.kc] = t.checked ? 0 : 1;
@@ -193,7 +193,7 @@ document.addEventListener('click', e => {
   if (d.kanh) return $('#anh').click();
   if (d.kluu){ luu(); location.hash = 'viec'; return scrollTo(0, 0); }
   if (d.kdien != null){ if (d.kdien !== '0') tuP(d.kdien); D.daHoi = 1; luu(); return ve(); }
-  if (d.kxoa){ if (confirm('Xoá hết thông tin bố, mẹ, bé và các ô đã tick ở tab này? Không lấy lại được.')){ D = TRONG(); D.daHoi = 1; MN = {bo:'', me:'', be:''}; loi = {}; mo = {}; boFile(); luu(); ve(); scrollTo(0, 0); } return; }
+  if (d.kxoa){ if (confirm('Xoá hết thông tin bố, mẹ, bé, My Number và các ô đã tick ở tab này? Không lấy lại được.')){ D = TRONG(); D.daHoi = 1; MN = D.mn; loi = {}; mo = {}; boFile(); luu(); ve(); scrollTo(0, 0); } return; }
   if (d.kxong){ if (D.viec[d.kxong]) delete D.viec[d.kxong]; else { D.viec[d.kxong] = hom(); mo['v' + d.kxong] = 0; } luu(); return veGiu(); }
   if (d.kx){ const x = lay1(d.kx), ds = x.lam(); return T.phong().then(() => T.xemTo({ten:x.t, trang:ds.flatMap(y => y.trang)}, `data-kt="${x.id}"`)); }
   if (d.kt || d.ktai || d.krieng){ if (mnSai()){ const i = ['bo', 'me', 'be'].find(mnLoi); return document.getElementById('mn-' + i).focus(); } }
@@ -212,6 +212,6 @@ function tuP(k){
 Object.assign(T.anh, {nhan:'Giấy này của ai', cur:() => null, ds:() => [{id:'bo', ten:'Bố'}, {id:'me', ten:'Mẹ'}].filter(x => coNg(x.id)), dien(k, v){
   ['ten', 'sinh', 'qt', 'the', 'hc', 'het', 'ctydt'].forEach(i => { if (v[i]) { D[k][i] = v[i]; delete loi[k + '.' + i]; } }); if (v.cty) D[k].cty = v.cty;
   if (VISA.some(x => x[0] === v.visa)) D[k].visa = v.visa; ['dc', 'zip'].forEach(i => { if (v[i] && !D.ch[i]) D.ch[i] = v[i]; }); if (v.dt && !D.ch.dt) D.ch.dt = v.dt; boFile(); luu(); ve(); }});
-window.ConTab = {get D(){ return D; }, set(x){ D = {...TRONG(), ...x}; luu(); ve(); }, traLoi, DON, thieu, lam};
+window.ConTab = {get D(){ return D; }, set(x){ D = {...TRONG(), ...x}; MN = D.mn; luu(); ve(); }, traLoi, DON, thieu, lam};
 ve();
 })();

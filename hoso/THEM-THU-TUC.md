@@ -59,4 +59,4 @@ Mỗi câu hỏi có `id`, `nhan` (tên ngắn), `hoi`, và tuỳ câu: `chon` (
 
 ## Tab "Thủ tục của con"
 
-`con.html` dùng lại `tt.js` (vẽ PDF), `tt-sinhcon.js`, `tt-khaisinh.js`. `con.js` giữ thông tin bố mẹ bé (localStorage `tt-con`), danh sách việc và phần tải. `con-don.js` giữ toạ độ 4 đơn 出生届, 児童手当, こども医療証, 出産手当金. My Number không được lưu. Chữ ký, ngày nộp, ngày ký luôn để trống.
+`con.html` dùng lại `tt.js` (vẽ PDF), `tt-sinhcon.js`, `tt-khaisinh.js`. `con.js` giữ thông tin bố mẹ bé (localStorage `tt-con`), danh sách việc và phần tải. `con-don.js` giữ toạ độ 4 đơn 出生届, 児童手当, こども医療証, 出産手当金. My Number lưu cùng chỗ đó theo yêu cầu của chủ web, không gửi đi đâu. Chữ ký, ngày nộp, ngày ký luôn để trống.
