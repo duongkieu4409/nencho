@@ -56,3 +56,7 @@ Mỗi câu hỏi có `id`, `nhan` (tên ngắn), `hoi`, và tuỳ câu: `chon` (
 - Giấy được nhận ra bằng `f` (tờ web điền) hoặc tên gốc `t`. Đổi tên gốc của một giấy trong code thì chỗ sửa cũ của giấy đó không còn khớp.
 - Người dùng gửi đoạn "Chỗ sửa thủ tục trên web: {...}" nghĩa là muốn sửa cho mọi máy: chuyển nội dung đó vào file `tt-*.js` tương ứng.
 - Câu hỏi về bé và về bố mẹ (`be_*`, `k_*`, `vai`, `cm_*`) nằm ở `TT.C.CON` trong `tt-sinhcon.js`.
+
+## Tab "Thủ tục của con"
+
+`con.html` dùng lại `tt.js` (vẽ PDF), `tt-sinhcon.js`, `tt-khaisinh.js`. `con.js` giữ thông tin bố mẹ bé (localStorage `tt-con`), danh sách việc và phần tải. `con-don.js` giữ toạ độ 4 đơn 出生届, 児童手当, こども医療証, 出産手当金. My Number không được lưu. Chữ ký, ngày nộp, ngày ký luôn để trống.

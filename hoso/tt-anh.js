@@ -99,7 +99,7 @@ function ve(){
 }
 function veKq(ds){
   const ng = NG.filter(x => x[0] in kq.nguoi);
-  return `<label class="tat">Dùng cho thủ tục<select id="taTT"><option value="">Chọn thủ tục</option>${ds.map(t => `<option value="${esc(t.id)}"${t.id === tt ? ' selected' : ''}>${esc(t.ten)}</option>`).join('')}</select></label>`
+  return `<label class="tat">${A.nhan || 'Dùng cho thủ tục'}<select id="taTT"><option value="">${A.nhan ? 'Chọn' : 'Chọn thủ tục'}</option>${ds.map(t => `<option value="${esc(t.id)}"${t.id === tt ? ' selected' : ''}>${esc(t.ten)}</option>`).join('')}</select></label>`
     + `<div class="tnote">${kq.ai ? 'AI' : 'Máy'} có thể đọc nhầm chữ và số. Bạn so từng ô với giấy gốc trước khi điền.</div>`
     + (ng.length ? `<div class="tb"><fieldset><legend>Thông tin của bạn</legend>${ng.map(x => oNhap(kq.nguoi[x[0]], x, 'data-n')).join('')}</fieldset></div>` : '')
     + kq.cty.map((c, i) => `<div class="tb" data-i="${i}"><fieldset><legend>Công ty ${i + 1} <button type="button" class="linkb" data-ta="bo" data-i="${i}">Bỏ công ty này</button></legend><label>Đây là<select data-c="vai">${VAI.map(v => `<option value="${v[0]}"${v[0] === (c.vai || '') ? ' selected' : ''}>${v[1]}</option>`).join('')}</select><small class="tae"></small></label>${CT.map(x => oNhap(c[x[0]], x, 'data-c')).join('')}</fieldset></div>`).join('');
@@ -131,7 +131,7 @@ function dien(){
   n = xet(kq.nguoi, NG, ''); const cty = kq.cty.map((c, i) => ({...xet(c, CT, `Công ty ${i + 1}, `), vai:c.vai || ''}));
   cty.forEach((c, i) => { if (!c.ten) sai.push(`Công ty ${i + 1}: còn thiếu tên.`); if (c.tu && c.den && c.den < c.tu.slice(0, c.den.length)) sai.push(`Công ty ${i + 1}: ngày nghỉ trước ngày vào làm.`); });
   ['cu', 'nay'].forEach(v => { if (cty.filter(c => c.vai === v).length > 1) sai.push(`Chỉ chọn một công ty là "${VAI.find(x => x[0] === v)[1]}".`); });
-  if (!tt) sai.unshift('Bạn chọn thủ tục cần điền ở trên.');
+  if (!tt) sai.unshift(A.nhan ? 'Bạn chọn giấy này của ai ở trên.' : 'Bạn chọn thủ tục cần điền ở trên.');
   if (sai.length){ loi = 'Chưa điền được. ' + sai.join(' '); ve(); dl.querySelector('.tab').scrollTop = 0; return; }
   A.dien(tt, ghep(tt, n, cty)); dl.close();
 }
@@ -159,7 +159,7 @@ function docChu(t){ const k = T.doc.chu(t); gop(k); if (!k.cty.length && !Object
 
 $('#anh').addEventListener('click', mo);
 /* dán ảnh hoặc dán nhiều dòng vào ô tin nhắn thì mở luôn phần này */
-$('#o').addEventListener('paste', e => {
+if ($('#o')) $('#o').addEventListener('paste', e => {
   const d = e.clipboardData; if (!d) return; const f = [...d.files].filter(x => /^image\//.test(x.type)), t = d.getData('text');
   if (f.length){ e.preventDefault(); mo(); nhanAnh(f); } else if (/\n/.test(t.trim())){ e.preventDefault(); mo(); docChu(t); }
 });

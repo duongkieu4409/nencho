@@ -297,7 +297,8 @@ function veO(ctx, cells, k){
   });
 }
 const A4 = [595.28, 841.89];
-const nen = (z, ngang) => { const c = document.createElement('canvas'), [W, H] = ngang ? [A4[1], A4[0]] : A4; c.width = Math.round(W * z); c.height = Math.round(H * z); const x = c.getContext('2d'); x.z = z; return [c, x]; };
+/* kt: [rộng, cao] cho khổ khác A4, ví dụ tờ 出生届 khổ A3 */
+const nen = (z, ngang, kt) => { const c = document.createElement('canvas'), [W, H] = kt || (ngang ? [A4[1], A4[0]] : A4); c.width = Math.round(W * z); c.height = Math.round(H * z); const x = c.getContext('2d'); x.z = z; return [c, x]; };
 /* Trang tự vẽ (danh sách giấy, sơ yếu lý lịch): ve(ctx, z, helper) vẽ trên nền trắng */
 const giup = (x, z, FONT = FJ) => ({FONT, goi:(t, w) => goi(x, t, w * z), chu(t, X, Y, s = 10, b = 400){ x.fillStyle = '#000'; x.font = `${b} ${s * z}px ${FONT}`; x.fillText(t, X * z, Y * z); }, rong(t, s = 10, b = 400){ x.font = `${b} ${s * z}px ${FONT}`; return x.measureText(t).width / z; }, ke(a, b, c, d, w = .7){ x.strokeStyle = '#000'; x.lineWidth = w * z; x.beginPath(); x.moveTo(a * z, b * z); x.lineTo(c * z, d * z); x.stroke(); }, hop(a, b, w, h, l = .7){ x.strokeStyle = '#000'; x.lineWidth = l * z; x.strokeRect(a * z, b * z, w * z, h * z); }});
 const kho = {};
@@ -310,7 +311,7 @@ async function taoPdf(ds){
     if (pg.file){ mo[pg.file] = mo[pg.file] || await L.PDFDocument.load(await nap(pg.file)); const [cp] = await out.copyPages(mo[pg.file], [pg.so - 1]); page = out.addPage(cp); }
     else page = out.addPage(A4);
     if (!pg.o && !pg.ve) continue;
-    const z = 3.5, [c, x] = nen(z, pg.ngang);
+    const z = 3.5, [c, x] = nen(z, pg.ngang, pg.kt);
     if (pg.ve){ x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); pg.ve(x, z, giup(x, z)); } else veO(x, pg.o, pg.k * z);
     page.drawImage(await out.embedPng(c.toDataURL('image/png')), {x:0, y:0, width:page.getWidth(), height:page.getHeight()});
   } }
@@ -319,21 +320,28 @@ async function taoPdf(ds){
 /* Trang đầu của file tổng: danh sách giấy */
 function trangDs(s){
   const t = tt(s), rows = []; nhomGiay(s).forEach(g => { rows.push([g.ten]); g.ds.forEach(x => rows.push([x.t + (x.j ? '　' + x.j : ''), (x.d || '').replace(/<[^>]+>/g, ''), s.ok[x.k]])); });
+  return bangTick(t.ten, t.jp, `Danh sách giấy cần chuẩn bị. Kiểm tra theo trang chính thức ngày ${ngayVN(t.kiemtra)}. Trang này không phải nộp.`, rows);
+}
+/* rows: [tên nhóm] hoặc [dòng chính, dòng phụ, đã tick] */
+function bangTick(ten, jp, mo, rows){
   const [, m] = nen(1), pages = [[]]; let y = 118;
   rows.forEach(r => { if (r.length === 1){ if (y > 740){ pages.push([]); y = 60; } y += 12; pages.at(-1).push({g:r[0], y}); y += 20; return; }
     m.font = `600 10.5px ${FV}`; const a = goi(m, r[0], 440); m.font = `400 9px ${FV}`; const b = r[1] ? goi(m, r[1], 440) : [], cao = a.length * 15 + b.length * 13 + 9;
     if (y + cao > 790){ pages.push([]); y = 60; } pages.at(-1).push({a, b, y, ok:r[2]}); y += cao; });
   return {id:'ds', trang:pages.map((p, n) => ({ve(x, z){ const g = giup(x, z, FV);
-    if (!n){ g.chu(t.ten, 57, 66, 17, 700); g.chu(t.jp, 57, 86, 11); g.chu(`Danh sách giấy cần chuẩn bị. Kiểm tra theo trang chính thức ngày ${ngayVN(t.kiemtra)}. Trang này không phải nộp.`, 57, 104, 9); }
+    if (!n){ g.chu(ten, 57, 66, 17, 700); g.chu(jp, 57, 86, 11); g.chu(mo, 57, 104, 9); }
     p.forEach(r => { if (r.g){ g.chu(r.g, 57, r.y, 11.5, 700); g.ke(57, r.y + 5, 538, r.y + 5); return; } g.hop(59, r.y - 9, 10, 10); if (r.ok){ g.ke(61, r.y - 4, 63.5, r.y - 1, 1.3); g.ke(63.5, r.y - 1, 68, r.y - 8, 1.3); } r.a.forEach((l, i) => g.chu(l, 78, r.y + i * 15, 10.5, 600)); r.b.forEach((l, i) => g.chu(l, 78, r.y + r.a.length * 15 + i * 13 - 1, 9)); });
   }}))};
 }
-async function lamPdf(which){ const s = cur, ds = taiLieu(s); await Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 12px "Be Vietnam Pro"`, 'aế'))); return new Blob([await taoPdf(which === 'all' ? [trangDs(s), ...ds] : [ds[+which]])], {type:'application/pdf'}); }
-function xem(i){
-  const d = taiLieu(cur)[i], m = document.createElement('div'); m.className = 'txem'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', d.ten);
-  m.innerHTML = `<div class="txh"><b>${esc(d.ten)}</b><button type="button" class="btn sm" data-tai="${i}">Tải PDF</button><button type="button" class="btn sm pri" data-dong="1">Đóng</button></div><div class="txp">${d.trang.map(p => p.ve || p.anh ? `<div class="tp${p.ngang ? ' ngang' : ''}">${p.anh ? `<img src="${p.anh}" alt="">` : ''}<canvas></canvas></div>` : '<p class="tn">Trang này là mẫu trống, có trong file PDF.</p>').join('')}</div>`;
+const phong = () => Promise.all([400, 600, 700].map(w => document.fonts.load(`${w} 12px "Be Vietnam Pro"`, 'aế')));
+const lamFile = async ds => { await phong(); return new Blob([await taoPdf(ds)], {type:'application/pdf'}); };
+const lamPdf = which => { const ds = taiLieu(cur); return lamFile(which === 'all' ? [trangDs(cur), ...ds] : [ds[+which]]); };
+const xem = i => xemTo(taiLieu(cur)[i], `data-tai="${i}"`);
+function xemTo(d, nut){
+  const m = document.createElement('div'); m.className = 'txem'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', d.ten);
+  m.innerHTML = `<div class="txh"><b>${esc(d.ten)}</b><button type="button" class="btn sm" ${nut}>Tải PDF</button><button type="button" class="btn sm pri" data-dong="1">Đóng</button></div><div class="txp">${d.trang.map(p => p.ve || p.anh ? `<div class="tp${p.ngang ? ' ngang' : ''}"${p.kt ? ` style="aspect-ratio:${p.kt[0]}/${p.kt[1]};max-width:none"` : ''}>${p.anh ? `<img src="${p.anh}" alt="">` : ''}<canvas></canvas></div>` : '<p class="tn">Trang này là mẫu trống, có trong file PDF.</p>').join('')}</div>`;
   document.body.appendChild(m); document.body.style.overflow = 'hidden'; const cs = m.querySelectorAll('canvas'); let n = 0;
-  d.trang.filter(p => p.ve || p.anh).forEach(p => { const c = cs[n++], z = 2.2, [k, x] = nen(z, p.ngang); if (p.ve) p.ve(x, z, giup(x, z)); else if (p.tren) p.tren(x, z); else veO(x, p.o || [], p.k * z); c.width = k.width; c.height = k.height; c.getContext('2d').drawImage(k, 0, 0); });
+  d.trang.filter(p => p.ve || p.anh).forEach(p => { const c = cs[n++], z = 2.2, [k, x] = nen(z, p.ngang, p.kt); if (p.ve) p.ve(x, z, giup(x, z)); else if (p.tren) p.tren(x, z); else veO(x, p.o || [], p.k * z); c.width = k.width; c.height = k.height; c.getContext('2d').drawImage(k, 0, 0); });
   m.querySelector('[data-dong]').focus();
 }
 const dongXem = () => { const m = $('.txem'); if (m){ m.remove(); document.body.style.overflow = ''; } };
@@ -375,7 +383,7 @@ document.addEventListener('click', e => {
   if (d.bx != null){ const r = docBang(); r.splice(+d.bx, 1); giuBang(r); return veHet(); }
   if (d.bd){ const r = docBang().filter(x => Object.values(x).some(Boolean)); for (const x of r) for (const c of q.cot){ if (c.can && !x[c.id]){ nhapLoi = `Còn thiếu: ${c.ten}.`; return veHet(); } if (c.doc && x[c.id]){ const k = c.doc(x[c.id]); if (k.loi){ nhapLoi = `${c.ten}: ${k.loi}`; return veHet(); } x[c.id] = k.v; } } giuBang(r.length ? r : [{}]); return tra(q, r.length ? r : ''); }
 });
-$('#f').addEventListener('submit', e => { e.preventDefault(); const o = $('#o'), t = o.value; o.value = ''; gui(t); if (nhapLoi) o.value = t; });
+if ($('#f')) $('#f').addEventListener('submit', e => { e.preventDefault(); const o = $('#o'), t = o.value; o.value = ''; gui(t); if (nhapLoi) o.value = t; });
 /* Cho tt-anh.js: điền nhiều câu trả lời một lúc. Giá trị nào câu hỏi không nhận thì bỏ, web sẽ hỏi lại câu đó. */
 const ANH = {cur:() => cur, ds:() => TTS.filter(x => !x.an), dien(id, v){
   const t = TTS.find(x => x.id === id), a = {}, hong = []; if (!cur || cur.tt !== id) batDau(id, {}); const s = cur;
@@ -391,7 +399,7 @@ const ANH = {cur:() => cur, ds:() => TTS.filter(x => !x.an), dien(id, v){
   const ap = t.hoi.filter(q => q.id in a && (!q.khi || q.khi(s.a))), ten = [...new Set(ap.map(q => nhan(q, s)))], con = [...new Set(hong.map(q => nhan(q, s)))], ht = hienTai(s);
   tam.push(['b', (ten.length ? `Tôi đã điền ${ten.length} mục: ${esc(ten.join(', '))}.` : 'Thủ tục này không hỏi mục nào có trong ảnh.') + (con.length ? ` Chưa dùng được: ${esc(con.join(', '))}.` : '') + (ht ? ' Còn câu dưới đây, bạn trả lời giúp tôi.' : '')]);
   luu(); veHet(); xuong(); }};
-window.TT = {anh:ANH, DOC, FJ, FV, giup, goi, nm, ngayVN, hom, luiThang, esc,
+window.TT = {anh:ANH, DOC, FJ, FV, giup, goi, nm, ngayVN, hom, luiThang, esc, phong, lamFile, xemTo, dongXem, bangTick, lay:id => TTS.find(x => x.id === id),
   them(x){ x.hoi = x.hoi.map(q => ({...q})); x.goc = {ten:x.ten, mo:x.mo || '', hoi:x.hoi.map(q => q.hoi)}; TTS.push(x); x.hoi.forEach(q => { TEN[q.id] = TEN[q.id] || (typeof q.nhan === 'string' ? q.nhan.toLowerCase() : q.id); }); },
   mo(){ apSua(); const h = new URLSearchParams(location.hash.slice(1)).get('tt'); if (h && TTS.some(x => x.id === h)){ history.replaceState(null, '', location.pathname); batDau(h, {}); } else veHet();
     if (window.TienDo) TienDo.nap().then(() => { if (!cur) veHet(); }); }};
