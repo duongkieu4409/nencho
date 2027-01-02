@@ -102,7 +102,7 @@ const dung = a => {
   if (PHAIDOI(a) && ['moi', 'hai'].includes(a.cv_viec)) return `Visa của bạn gắn với công ty, nên vào công ty mới phải xin đổi visa (在留資格変更許可) và được cấp phép rồi mới làm. Đơn báo này không thay được. ${link(P + '16-2.html', 'Trang đổi visa')} Bạn gọi 0570-013904 nếu cần hỏi.`;
   return null; };
 
-them({id:'chuyen-viec', ten:'Báo Cục Xuất nhập cảnh khi chuyển việc', jp:'所属（契約）機関に関する届出', nhom:'Visa', kiemtra:KT, tu:/(doi|chuyen|bao).*(cong ty|viec|cho lam)|(nghi|thoi) viec|nyukan.*viec|tenshoku|所属|転職|退職/,
+them({id:'chuyen-viec', ten:'Báo Cục Xuất nhập cảnh khi chuyển việc', jp:'所属（契約）機関に関する届出', nhom:'Visa', kiemtra:KT, tu:/(doi|chuyen|bao).*(cong ty|viec|cho lam)|(nghi|thoi) viec|nyukan.*viec|bao.*(nyukan|cuc|nhap canh|入管)|^(lam |file |giay |to |don |thu tuc )*(nyukan|入管)$|tenshoku|所属|転職|退職/,
   mo:'Dành cho người đi làm vừa nghỉ việc hoặc chuyển công ty. Tôi hỏi từng câu rồi điền đơn theo hướng dẫn của Cục. Câu nào chưa biết thì bấm Bỏ qua, điền sau.',
   hoi, dung, giay, canco, luuy, tom, hoidap, han, xong:() => 'Xong rồi. Đơn báo đã điền, bạn kiểm tra rồi nộp:',
   nguon:[['Cục Xuất nhập cảnh Nhật', TRANG], ['Hỏi đáp của Cục', HD]]});
